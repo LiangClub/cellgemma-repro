@@ -123,14 +123,23 @@ class SettingResult:
         }
 
 
-def _decode_to_delta(outputs: Sequence[str], spec: SettingSpec, decoder, gene_index: GeneIndex
+def _decode_to_delta(outputs: Sequence[str], spec: SettingSpec, decoder, gene_index: GeneIndex,
+                     decode_mode: str = "standard", baseline_delta: np.ndarray | None = None
                      ) -> tuple[np.ndarray, float]:
     """把生成结果解码成「全基因 delta」，多次采样取平均。
 
     返回 (delta, 平均输出条目数)。解析用 `output_qa.parse_gene_list`，它返回
     `[(sign, gene), ...]`（保留生成顺序 —— decoder 的 rank 特征依赖顺序）。
+
+    `decode_mode="residual"` 走论文的残差模式：`x_base = max(0, x_ctrl + Δ̄)`，
+    即把数据集平均 delta 当先验垫进去，让 decoder 只学「相对这个均值还剩多少」。
     """
     from ..output_qa import parse_gene_list
+
+    x_base = spec.control_mean.astype(np.float32)
+    if decode_mode == "residual":
+        prior = np.zeros_like(x_base) if baseline_delta is None else np.asarray(baseline_delta, dtype=np.float32)
+        x_base = np.clip(x_base + prior, 0.0, None)
 
     deltas: list[np.ndarray] = []
     counts: list[int] = []
@@ -142,7 +151,7 @@ def _decode_to_delta(outputs: Sequence[str], spec: SettingSpec, decoder, gene_in
         if not items:
             continue
         res = decoder.reconstruct(
-            items, gene_index, spec.control_mean.astype(np.float32),
+            items, gene_index, x_base,
             task_index=spec.task_index, rank_scope="sign", clamp_negative_baseline=True,
         )
         deltas.append(np.asarray(res["delta"], dtype=np.float32))
@@ -168,12 +177,14 @@ def evaluate_setting(
     n_samples: int = 10,
     baseline_delta: np.ndarray | None = None,
     seed: int = 0,
+    decode_mode: str = "standard",
 ) -> SettingResult:
     """跑一个 setting。`generate_fn(prompt, n) -> [str, ...]` 由调用方注入（真模型或 stub）。"""
     prompt = make_prompt(spec)
     outputs = generate_fn(prompt, n_samples)
 
-    pred, avg_items = _decode_to_delta(outputs, spec, decoder, spec.gene_index)
+    pred, avg_items = _decode_to_delta(outputs, spec, decoder, spec.gene_index,
+                                       decode_mode=decode_mode, baseline_delta=baseline_delta)
     true = spec.true_delta
 
     v_model = _safe_pearson(pred, true)

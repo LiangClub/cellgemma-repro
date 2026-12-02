@@ -34,9 +34,9 @@ ACCENT = "#0b5cad"
 MUTED = "#8a97a5"
 
 
-def _save(fig, out: Path, name: str) -> None:
+def _save(fig, out: Path, name: str, formats=("png", "svg", "pdf")) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    for ext in ("png", "svg", "pdf"):
+    for ext in formats:
         fig.savefig(out / f"{name}.{ext}", dpi=220, bbox_inches="tight", facecolor="white")
     print(f"[ok] {out / name}.{{png,svg,pdf}}")
 
@@ -62,7 +62,8 @@ def fig2(runs: list[str], out: Path) -> None:
     base = np.array([r["baseline"] for r in rows])
     upper = np.array([r["upper"] for r in rows])
     order = np.argsort(-model)
-    labels, model, base, upper = [x[order] for x in (labels, model, base, upper)]
+    labels = [labels[i] for i in order]
+    model, base, upper = model[order], base[order], upper[order]
 
     fig, ax = plt.subplots(figsize=(max(6.0, 0.42 * len(labels) + 2.4), 3.6))
     x = np.arange(len(labels))
@@ -88,14 +89,17 @@ def fig3(run: str, out: Path, task: str = "deltas") -> None:
     npz = run_dir / "vectors.npz"
     if not npz.exists():
         raise SystemExit(f"fig3: 缺 {npz}（replicate.py 需要 --save-vectors 才会写）")
-    z = np.load(npz)
-    pred, true = z["pred"], z["true"]
+    z = np.load(npz, allow_pickle=True)
+    pred, true = z["pred"].ravel(), z["true"].ravel()
     names = [str(s) for s in z["labels"]]
 
     fig, ax = plt.subplots(figsize=(4.2, 4.0))
     ax.axhline(0, color="#c9d2dc", lw=0.6)
     ax.axvline(0, color="#c9d2dc", lw=0.6)
-    ax.scatter(true, pred, s=5, alpha=0.25, color=ACCENT, edgecolors="none")
+    rng = np.random.default_rng(0)
+    n = min(20000, true.size)
+    idx = rng.choice(true.size, size=n, replace=False) if true.size > n else np.arange(true.size)
+    ax.scatter(true[idx], pred[idx], s=5, alpha=0.25, color=ACCENT, edgecolors="none")
     lim = float(np.nanpercentile(np.abs(np.concatenate([true, pred])), 99.5)) * 1.1
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
@@ -106,7 +110,7 @@ def fig3(run: str, out: Path, task: str = "deltas") -> None:
     ax.set_ylabel("predicted Δ")
     ax.set_title(f"Predicted vs observed Δ · r = {r:+.3f}", color=INK, fontsize=9, loc="left")
     ax.spines[["top", "right"]].set_visible(False)
-    _save(fig, out, "fig3_scatter")
+    _save(fig, out, "fig3_scatter", formats=("png", "pdf"))
     plt.close(fig)
 
 

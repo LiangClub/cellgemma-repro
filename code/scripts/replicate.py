@@ -102,6 +102,8 @@ def main(argv=None) -> int:
     ap.add_argument("--decoder", default="/work/weights/decoders/k562")
     ap.add_argument("--batch-settings", type=int, default=0,
                     help="一次同批生成几个 setting（0=自动：让 batch*samples≈12，实测 batch 8 是 72 tok/s）")
+    ap.add_argument("--decode-mode", default="standard", choices=["standard", "residual"],
+                    help="residual: x_base=max(0, x_ctrl+Δ̄)，论文的残差模式")
     ap.add_argument("--save-vectors", action="store_true", help="把 pred/true 矩阵存成 vectors.npz（fig3 用）")
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
@@ -170,7 +172,8 @@ def main(argv=None) -> int:
                     (out / "gen" / f"{lab}_s{j}.txt").write_text(text, encoding="utf-8")
 
             res = evaluate_setting(spec, lambda p, n, o=outputs: o, decoder, ds=ds,
-                                   n_samples=len(outputs), baseline_delta=base_delta, seed=args.seed)
+                                   n_samples=len(outputs), baseline_delta=base_delta, seed=args.seed,
+                                   decode_mode=args.decode_mode)
             rows.append(res.as_row())
             results.append(res)
             if args.save_vectors:
