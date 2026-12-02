@@ -1,0 +1,27 @@
+NOTICE
+
+本仓库包含对 Google DeepMind 开放模型 google/cellgemma-e4b 的独立复现与契约核验。
+
+1. 模型权重
+   - 本仓库不包含、也不再分发任何模型权重；`code/scripts/fetch_weights.py` 仅从
+     Hugging Face（或 hf-mirror 镜像）下载官方发布的文件。
+   - 权重许可：Apache-2.0，但 Google/DeepMind 的使用条款将用途限定为研究目的。
+     商业使用前请自行核对 https://huggingface.co/google/cellgemma-e4b 的条款。
+   - 本仓库与 Google DeepMind 无关联，未获其背书。
+
+2. 代码
+   - 除 `code/` 下显式标注来源的部分外，本仓库代码为原创，按 Apache-2.0 授权。
+   - `code/cellgemma_qa/decoder.py` 的边界公式（式 M.9）与特征布局改写自论文附录，
+     属于事实性实现的复述。
+
+3. 数据
+   - `data/samples/` 仅含少量 K562 基因列表与先验数值，用于复跑；
+     未包含任何受试者级别的原始数据。
+
+4. 用途限制
+   - 本仓库的一切输出都是计算机模拟的研究假设，不是医疗器械，不用于临床诊断、
+     治疗决策或任何面向患者的用途。
+   - 使用者需自行承担合规责任（包括但不限于生物安全、数据合规与药品广告法规）。
+
+5. 第三方仓库
+   - `docs/05-prior-art.md` 中列出的社区仓库仅作引用，其内容与许可归各自作者所有。

@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this reproduction, please cite it as below."
+title: "CellGemma reproduction and contract verification"
+authors:
+  - name: "LiangClub"
+version: 0.1.0
+date-released: "2026-12-02"
+url: "https://github.com/LiangClub/cellgemma-repro"
+license: "Apache-2.0"
+abstract: >-
+  Independent reproduction and contract verification of google/cellgemma-e4b:
+  tokenizer and length contract, ExpressionDecoder semantics (including a duplicate
+  BatchNorm defect in the reference forward pass), single-GPU throughput, and the
+  output contract for ranked gene lists.
+references:
+  - type: software
+    title: "CellGemma (google/cellgemma-e4b)"
+    authors:
+      - name: "Google DeepMind"
+    version: "2026-12-01"
+    url: "https://huggingface.co/google/cellgemma-e4b"
+  - type: article
+    title: "CellGemma technical report"
+    authors:
+      - name: "Google DeepMind"
+    year: 2026
+    url: "https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf"

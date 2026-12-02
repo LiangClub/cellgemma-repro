@@ -1,0 +1,9 @@
+{
+  "model": "/work/weights",
+  "genes_file": "/work/data/samples/k562_source_top1000.tsv",
+  "vocab_file": "/work/data/samples/k562_vocab_tokens.txt",
+  "out_dir": "/work/runs/20261202-1522-g2-length",
+  "samples": 3,
+  "budgets": "4096,6144,8192",
+  "seed": 0
+}

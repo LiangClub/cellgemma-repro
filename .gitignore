@@ -1,0 +1,29 @@
+# 权重与数据
+weights/
+*.safetensors
+*.bin
+*.pt
+*.h5
+
+# 运行产物（保留 runs/ 下已提交的小体积 metrics/gen）
+runs/*/bench*/
+runs/*/logs/
+*.log
+!runs/20261202-1522-g2-length/run.log
+
+# 缓存与临时
+cache/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+# 密钥与内部信息（绝不能提交）
+.secrets/
+*.pem
+.box_pw.txt
+gh_token.txt
+
+# 系统
+.DS_Store
+Thumbs.db

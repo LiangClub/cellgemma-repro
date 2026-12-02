@@ -1,0 +1,10 @@
+# 纯 CPU 部分（契约核验 / 指标 / 自检）只需要这些
+numpy>=1.24
+scipy>=1.10
+requests>=2.28
+
+# 真实推理需要（容器里已装；本机没有 GPU 可不装）
+# torch>=2.6.0
+# transformers>=5.25.0
+# accelerate>=1.0
+# safetensors>=0.4
