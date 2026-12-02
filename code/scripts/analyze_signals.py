@@ -50,6 +50,12 @@ def main(argv=None) -> int:
     labels = [str(x) for x in z["labels"]]
     pred_all = z["pred"]
 
+    # 先把所有扰动的 Δ 矩阵算一遍（只算一次），基线＝除自己外的行均值
+    all_labels = list(ds.perturbations())
+    ctrl_ref = ds.control_mean().astype(np.float32)
+    delta_mat = np.stack([ds.perturbed_mean(o).astype(np.float32) for o in all_labels]) - ctrl_ref
+    total = delta_mat.sum(axis=0)
+
     rows, base_rows = [], []
     for i, lab in enumerate(labels):
         pred = np.asarray(pred_all[i], dtype=np.float32)
@@ -57,8 +63,8 @@ def main(argv=None) -> int:
         thresh = float(np.quantile(np.abs(true), args.de_quantile))
         de_mask = np.abs(true) >= max(thresh, 1e-6)
 
-        base = np.mean([ds.true_delta(o).astype(np.float32) for o in ds.perturbations() if o != lab],
-                       axis=0)
+        j = all_labels.index(lab) if lab in all_labels else -1
+        base = ((total - delta_mat[j]) / max(1, len(all_labels) - 1)) if j >= 0 else total / len(all_labels)
         rows.append({"label": lab, **metrics(pred, true, de_mask)})
         base_rows.append({"label": lab, **metrics(base, true, de_mask)})
 
