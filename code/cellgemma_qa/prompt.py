@@ -139,18 +139,22 @@ def build_gene_text(
     description: str | None = None,
     cell_name: str | None = None,
     cell_line_description: str | None = None,
+    strict: bool = True,
 ) -> str:
     """基因扰动块。kind 如 'Gene knockdown' / 'Gene activation'。
 
     kg_sentences 必须来自 kg_sentences.json（STRING PPI 三元组，形如
     'BCL2L11 functional MCL1'）；只给裸基因名会明显掉点。论文取 top-20 邻居、
     500 词预算。
+
+    strict=True（默认）时缺 KG 直接报错；strict=False 时退化成「裸基因名」输入
+    （契约仍合法，但质量会下降，调用方应在结果里标注）。
     """
     if isinstance(kg_sentences, str):
         sentences = [s for s in kg_sentences.splitlines() if s.strip()]
     else:
         sentences = [s.strip() for s in kg_sentences if s and s.strip()]
-    if not sentences:
+    if not sentences and strict:
         raise ValueError("缺少知识图谱句：裸基因名的预测质量会显著下降")
 
     lines = [f"{kind}: {gene}", *sentences]

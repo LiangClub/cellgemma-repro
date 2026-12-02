@@ -1,0 +1,114 @@
+{
+  "_comment": "Table M.4 的机器可读版本 + decoder 目录映射。k = pseudobulk 邻居数；target_depth = 归一化目标测序深度；deg_threshold = 论文筛 DEG 的 |t| 或 |LFC| 阈值。",
+  "datasets": {
+    "tahoe": {
+      "paper_name": "Tahoe-100M",
+      "modality": "small-molecule",
+      "decoder": "tahoe",
+      "k": 20,
+      "target_depth": 1543,
+      "deg_threshold": 4.2,
+      "source": "HF tahoebio/Tahoe-100M (gated)",
+      "status": "blocked_gated"
+    },
+    "emeraldbay": {
+      "paper_name": "EmeraldBay",
+      "modality": "small-molecule",
+      "decoder": "emeraldbay",
+      "k": 20,
+      "target_depth": 1988,
+      "deg_threshold": 3.0,
+      "source": "scPerturb / figshare",
+      "status": "public"
+    },
+    "sciplex": {
+      "paper_name": "SciPlex",
+      "modality": "small-molecule",
+      "decoder": "sciplex",
+      "k": 10,
+      "target_depth": 1063,
+      "deg_threshold": 3.7,
+      "source": "scPerturb SciPlex3",
+      "status": "public"
+    },
+    "l1000": {
+      "paper_name": "LINCS L1000",
+      "modality": "small-molecule (bulk)",
+      "decoder": "l1000",
+      "k": null,
+      "target_depth": null,
+      "deg_threshold": 2.0,
+      "deg_metric": "abs_log2fc",
+      "source": "CLUE API (key required)",
+      "status": "public_key_required"
+    },
+    "norman": {
+      "paper_name": "Norman 2019",
+      "modality": "genetic (CRISPRa, combinatorial)",
+      "decoder": "norman",
+      "k": 3,
+      "target_depth": 12441,
+      "deg_threshold": 4.2,
+      "source": "scPerturb NormanWeissman2019_filtered.h5ad",
+      "status": "local"
+    },
+    "nadig": {
+      "paper_name": "Nadig & Replogle K562",
+      "modality": "genetic (CRISPRi)",
+      "decoder": "k562",
+      "k": 3,
+      "target_depth": 12142,
+      "deg_threshold": 3.7,
+      "source": "scPerturb ReplogleWeissman2022_K562_essential.h5ad",
+      "status": "local"
+    },
+    "vcc": {
+      "paper_name": "Virtual Cell Challenge",
+      "modality": "genetic",
+      "decoder": "vcc",
+      "k": 3,
+      "target_depth": 52343,
+      "deg_threshold": 3.7,
+      "source": "arcinstitute/vcc (gated)",
+      "status": "blocked_gated"
+    },
+    "parse": {
+      "paper_name": "Parse PBMC (cytokine)",
+      "modality": "cytokine",
+      "decoder": "parse",
+      "k": 3,
+      "target_depth": 52998,
+      "deg_threshold": 3.7,
+      "source": "scPerturb Parse2022",
+      "status": "public"
+    },
+    "dong": {
+      "paper_name": "Dong PBMC",
+      "modality": "clinical TME",
+      "decoder": "dong",
+      "k": 3,
+      "target_depth": 2856,
+      "deg_threshold": 3.0,
+      "source": "原文附表",
+      "status": "public"
+    },
+    "tisch": {
+      "paper_name": "TISCH2",
+      "modality": "clinical TME",
+      "decoder": "tisch",
+      "k": null,
+      "target_depth": null,
+      "deg_threshold": 3.7,
+      "source": "TISCH2 网站导出（已归一化）",
+      "status": "blocked_request"
+    },
+    "hepg2": {"paper_name": "HepG2 (decoder only)", "decoder": "hepg2", "status": "decoder_only"},
+    "jurkat": {"paper_name": "Jurkat (decoder only)", "decoder": "jurkat", "status": "decoder_only"},
+    "rpe1": {"paper_name": "RPE1 (decoder only)", "decoder": "rpe1", "status": "decoder_only"}
+  },
+  "notes": [
+    "k=null 表示该数据集按 bulk/已归一化处理，不做 kNN pseudobulk。",
+    "同数据集内的不同细胞系（Nadig）各自有独立 decoder 与独立训练分区。",
+    "decoder 目录名以 weights/decoders/ 下的实际目录为准；k562 同时服务 Nadig 与 Replogle。"
+  ]
+}

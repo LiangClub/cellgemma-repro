@@ -93,6 +93,41 @@ def generate(tok, model, prompt: str, n_samples: int, max_new_tokens: int, seed:
     return texts, dt, new_tokens
 
 
+def generate_batch(tok, model, prompts: list[str], n_samples: int, max_new_tokens: int,
+                   seed: int | None):
+    """把多个**不同** prompt 拼成一批一起生成（左填充）。
+
+    单卡 24 GB 里权重 14.4 GB 是常驻的，真正空转的是 batch=1 时每步太小的矩阵。
+    实测同一进程内 batch 1→8 吞吐 6.5→72.2 tok/s（256 token/条）。
+    返回顺序是 prompt 主序：p0 的 n 条、p1 的 n 条……
+    """
+    import torch
+
+    if tok.pad_token is None:
+        tok.pad_token = tok.eos_token
+    old_side = tok.padding_side
+    tok.padding_side = "left"          # decoder-only 必须左填充
+    try:
+        texts_in = [wrap_turns(p) for p in prompts]
+        enc = tok(texts_in, return_tensors="pt", padding=True, truncation=True,
+                  max_length=8192, add_special_tokens=False).to(model.device)
+        if seed is not None:
+            torch.manual_seed(seed)
+        with torch.inference_mode():
+            out = model.generate(
+                **enc,
+                do_sample=True,
+                temperature=0.7,
+                max_new_tokens=max_new_tokens,
+                num_return_sequences=n_samples,
+                pad_token_id=tok.pad_token_id or tok.eos_token_id,
+            )
+        gen = out[:, enc["input_ids"].shape[1]:]
+    finally:
+        tok.padding_side = old_side
+    return tok.batch_decode(gen, skip_special_tokens=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="CellGemma G1 冒烟推理")
     ap.add_argument("--model", default="../weights")

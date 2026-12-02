@@ -334,3 +334,38 @@ def summarize_setting(
         out["true_norm"] = float(np.linalg.norm(true_delta))
         out["magnitude_ratio"] = out["pred_norm"] / (out["true_norm"] + 1e-12)
     return out
+
+# --------------------------------------------------------------------------
+# 结论判定与配对统计（PASS / NOT SHOWN 只由脚本打印，不靠人写）
+# --------------------------------------------------------------------------
+def verdict(ci_low: float, ci_high: float, threshold: float = 0.0, rule: str = "ci_lower_gt") -> str:
+    """把区间判据变成两个词。默认规则：95% CI 下界 > threshold 才算 PASS。"""
+    if rule == "ci_lower_gt":
+        return "PASS" if ci_low > threshold else "NOT SHOWN"
+    if rule == "ci_excludes_zero":
+        return "PASS" if (ci_low > 0.0 or ci_high < 0.0) else "NOT SHOWN"
+    raise ValueError(f"未知规则 {rule!r}")
+
+
+def paired_stats(a: np.ndarray, b: np.ndarray) -> dict:
+    """配对比较三件套：均值差 + 配对 t + Wilcoxon + Cohen's d（a - b）。"""
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    if a.shape != b.shape:
+        raise ValueError("paired_stats: 形状不一致")
+    d = a - b
+    out = {"n": int(d.size), "mean_diff": float(d.mean()) if d.size else float("nan")}
+    if d.size < 3:
+        out.update({"p_ttest": float("nan"), "p_wilcoxon": float("nan"), "cohens_d": float("nan")})
+        return out
+    from scipy import stats as st
+
+    out["p_ttest"] = float(st.ttest_rel(a, b).pvalue)
+    try:
+        out["p_wilcoxon"] = float(st.wilcoxon(d).pvalue)
+    except ValueError:
+        out["p_wilcoxon"] = float("nan")
+    sd = float(d.std(ddof=1))
+    out["cohens_d"] = float(d.mean() / sd) if sd > 1e-12 else float("nan")
+    out["wins"] = int((d > 0).sum())
+    return out

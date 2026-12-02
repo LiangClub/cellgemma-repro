@@ -1,0 +1,23 @@
+{
+  "n_settings": 12,
+  "mean_nr": -1.1006902542454546,
+  "nr_ci95": [
+    -2.222374087121318,
+    -0.2850176534291695
+  ],
+  "mean_pearson": 0.18894857124599143,
+  "mean_baseline": 0.3785496766851862,
+  "paired_diff": -0.18960110543919476,
+  "paired_diff_ci95": [
+    -0.3378545310775509,
+    -0.016582863371634178
+  ],
+  "sign_ok_rate": 0.4166666666666667,
+  "dataset": "data/curated/norman_deep.npz",
+  "kind": "Gene activation",
+  "k_source": 1000,
+  "samples": 3,
+  "baseline": "global",
+  "decoder": "weights/decoders/norman",
+  "elapsed_s": 854.5
+}
