@@ -98,6 +98,8 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--baseline", default="global", choices=["global", "zero"])
     ap.add_argument("--task-index", type=int, default=7)
+    ap.add_argument("--cell-line-description", default="",
+                    help="写进 prompt 的细胞系描述（论文 Table M.1 字段）")
     ap.add_argument("--model", default="/work/weights")
     ap.add_argument("--decoder", default="/work/weights/decoders/k562")
     ap.add_argument("--batch-settings", type=int, default=0,

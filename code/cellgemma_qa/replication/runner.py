@@ -52,6 +52,7 @@ def build_setting(
     seed: int = 0,
     task_index: int = 7,
     extra_kg: Sequence[str] = (),
+    cell_line_description: str = "",
 ) -> SettingSpec:
     ctrl = ds.control_mean(max_cells=max_cells, seed=seed)
     pert = ds.perturbed_mean(label, max_cells=max_cells, seed=seed)
@@ -74,8 +75,9 @@ def build_setting(
         gene_index={g: i for i, g in enumerate(ds.genes)},
         task_index=task_index,
         meta={"k_source": k_source, "max_cells": max_cells, "seed": seed,
-              "kg": list(extra_kg), "cell_line": ds.meta.get("cell_lines", [None])[0]
-              if ds.meta.get("cell_lines") else None},
+              "kg": list(extra_kg),
+              "cell_line": (ds.meta.get("cell_lines") or [None])[0],
+              "cell_line_description": cell_line_description},
     )
 
 
@@ -89,7 +91,7 @@ def make_prompt(spec: SettingSpec, regime: str | None = None) -> str:
         kg_sentences=kg,
         description="",
         cell_name=str(spec.meta.get("cell_line") or spec.dataset),
-        cell_line_description="",
+        cell_line_description=str(spec.meta.get("cell_line_description", "") or ""),
         strict=bool(kg),
     )
     return build_prompt(pert_text, spec.source_genes, spec.source_expr,
