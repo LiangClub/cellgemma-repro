@@ -27,3 +27,6 @@ gh_token.txt
 # 绯荤粺
 .DS_Store
 Thumbs.db
+
+# 内部推送脚本（含本机路径约定，不进公开仓库）
+_push_repo.py
