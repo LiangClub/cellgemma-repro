@@ -1,0 +1,97 @@
+# 实验日志：从契约核查到真实复现（2026-12-02）
+
+> 这份日志按**执行顺序**记录每一次实验：想验证什么、怎么配、结果是多少、推翻了什么假设。
+> 所有数字都能用文末的命令在 212 上重跑。单位约定：Δ 都是 log1p 空间的表达变化。
+
+## 0. 环境与数据
+
+| 项 | 值 |
+|---|---|
+| 机器 | 212 Box：96 核 / 503 GB / 1×RTX 3090 24 GB（驱动 550.54.15） |
+| 容器 | `cellgemma:dev`，torch 2.6.0+cu124、transformers 5.25、`USE_HUB_KERNELS=NO` |
+| 权重 | `google/cellgemma-e4b`，51 文件 / 14.53 GB（bf16），峰值 16.3 GiB |
+| 数据 | scPerturb NormanWeissman2019（111,445 × 33,694，control 11,855）；Replogle K562 essential（310,385 × 8,563，待用） |
+| 口径 | 论文 PearsonΔ 在 DEG 子集上算（Table M.4 Norman 阈值 4.2）；本仓库同时报「全基因」与「top-k DEG」两种 |
+
+## 1. 阶段总表
+
+| # | 实验 | 目的 | 关键数字 | 结论 |
+|---|---|---|---|---|
+| E1 | 输入契约（docs/21） | 基因是否单 token、长度怎么算 | 18,238/18,238 单 token；`tokens≈231+4n`；16K≈4,036 基因；Source 硬闸门 1,000 | 契约钉死，可精确解析 |
+| E2 | decoder 语义（docs/21） | δ 为什么与基因无关 | 双 BatchNorm（k=23,489）；修复后与官方差 3.3e-07；跨细胞 r −0.96→+0.30 | 官方实现有 bug，已修 |
+| E3 | 吞吐（docs/10-G1） | 单卡能不能跑 | 单条 922 token/65 s（14–16 tok/s），4 并发 58.6 tok/s | 够用，瓶颈在 batch |
+| E4 | G2 prompt 探针 | Source 长度/约束句能不能救靶基因 | V0/V1/V2 各 4 样本，靶基因 0/12；V2 出现退化（OCC 427 次） | prompt 字数不是瓶颈 |
+| E5 | G2 长度扫描 | 是不是预算不够 | 4K/6K/8K：0/3、1/3、1/3；命中 rank 2,225 但**符号反** | 预算不是瓶颈，符号是 |
+| E6 | G3 首轮（M=3, 500 control） | 真数据能不能复现 | mean_r **0.167** vs 基线 **0.412**；NR −3.0 | 输给 mean-shift |
+| E7 | G3 深版（M=3, 3,000 control） | 提高复孔上界 | mean_r **0.189** vs 基线 **0.379**；上界 0.50–0.97 | 仍输；上界不是原因 |
+| E8 | G3 M=10（论文采样数） | 是不是采样太少 | mean_r **0.230** vs 基线 0.379 | 提升 +0.04，仍输 |
+| E9 | G3 residual 解码（先验 Δ̄ 注入） | 先验能不能救 | mean_r **0.202** vs 基线 0.379；SET rank 897→83、FOXF1 397→108 | 名次略好，相关性没救 |
+| E10 | 批生成吞吐（bench_batch） | 单卡并发上限 | batch 1/2/4/8 = 6.5/14.0/37.1/**72.2** tok/s | 8 路并发，wall-clock 3.6× |
+
+## 2. 逐项细节
+
+### E4 · G2 prompt 探针（`runs/20261202-143344-g2-prompt`）
+
+- V0：k_source=1000（4,110 token，12,830 字符）
+- V1：k_source=300（1,310 token）——**列表反而从 752 条涨到 809 条**
+- V2：V1 + 「只列显著变化基因」约束句——s3 退化成重复 `+ OCC`（OCC 不在词表），唯一率 0.457
+- 12 个 gen 文件全文检索靶基因 BCL2L11：**0 行**
+
+### E5 · G2 长度扫描（`runs/20261202-1522-g2-length`）
+
+| 预算 | 条数（均值） | 唯一率 | 靶基因 | rank | 符号 | 长尾重复 |
+|---:|---:|---:|---:|---:|:--:|---:|
+| 4,096 | 1,558.7 | 0.928 | 0/3 | — | — | 2.1% |
+| 6,144 | 2,239.7 | 0.945 | 1/3 | 2,225 | +（应 −） | 5.3% |
+| 8,192 | 2,753.0 | 0.941 | 1/3 | 2,225 | +（应 −） | 10.0% |
+
+### E6–E9 · Norman 复现四连
+
+| 设置 | control | M | 解码 | mean_r | mean_base | mean_NR | 赢基线 |
+|---|---:|---:|---|---:|---:|---:|---:|
+| E6 | 500 | 3 | standard | +0.167 | +0.412 | −3.004 | 2/12 |
+| E7 | 3,000 | 3 | standard | +0.189 | +0.379 | −1.101 | 1/12 |
+| E8 | 3,000 | 10 | standard | +0.230 | +0.379 | −0.914 | — |
+| E9 | 3,000 | 5 | residual | +0.202 | +0.379 | −0.991 | — |
+
+E9 的名次改善（对比 E7）：SET 897→**83**、FOXF1 397→**108**、SLC4A1 209→854（变差）、CEBPE 12→1、BAK1 97→202（变差）。
+符号正确数 E7 = 5/12、E9 = 6/12。
+
+## 3. 被推翻的假设
+
+| 假设 | 实验 | 结果 |
+|---|---|---|
+| 靶基因召回低是「输出预算不够」 | E5 | 8K 与 4K 命中数相同，只多花 3× 时间 |
+| 是「Source 太长稀释注意力」 | E4 | 缩到 300 基因后列表更长、命中仍 0 |
+| 是「采样数 M 太少」 | E8 | M=3→10 只提升 +0.041，仍低于基线 0.15 |
+| 是「子集 control 太少、上界低」 | E7 | control 500→3,000 后上界到 0.97，模型仍输 |
+| 是「decoder 没吃先验」 | E9 | 残差模式让名次变好，但 Pearson 不动 |
+| 是「吞吐不够做大规模」 | E10 | 8 路并发 72 tok/s，12 setting 14 min |
+
+## 4. 尚未排除的假设（下一轮）
+
+1. **regime 选错**：我们一直用 `global`（task 7）。论文在「已知扰动」场景用 `perturbation`（先验是扰动预测），
+   在「已知细胞系」场景用 `cellline`。这四个 regime 的 one-hot 索引还有 {0,1,2} 未标定。
+2. **指令缺字段**：论文 Table M.1 给了 cell line 描述 + STRING KG 三元组 + 基因描述，我们只给了基因名。
+3. **符号不可信**：模型输出的 `+/-` 与 decoder 的 sign 特征是两件事，需要一个独立的符号校准器（例如用 Δ̄ 的符号做先验）。
+4. **定向解码**：把 logits 约束到「合法基因 token + 符号分隔符」，可消除 `OCC` 这类非法输出与重复。
+
+## 5. 复跑命令
+
+```bash
+# 批生成吞吐
+docker exec cellgemma bash -lc "cd /work && export USE_HUB_KERNELS=NO && \
+  python code/scripts/bench_batch.py --prompts runs/20261202-1740-g3-norman-deep/prompts \
+  --batch 1 2 4 8 --new-tokens 256"
+
+# 复现（深版子集，M=10，批 2）
+docker exec cellgemma bash -lc "cd /work && export USE_HUB_KERNELS=NO && \
+  python code/scripts/replicate.py --data data/curated/norman_deep.npz \
+  --labels KLF1 BAK1 CEBPE UBASH3B ETS2 OSR2 SLC4A1 SET ELMSAN1 MAP2K6 FOXF1 CEBPB \
+  --model weights --decoder weights/decoders/norman --kind 'Gene activation' \
+  --samples 10 --batch-settings 2 --save-vectors --out runs/$(date +%Y%m%d-%H%M)-g3-m10"
+
+# DEG 口径复算
+docker exec cellgemma bash -lc "cd /work && python code/scripts/analyze_vectors.py \
+  --data data/curated/norman_deep.npz --run runs/<run> --out runs/<run>/metrics_by_mask.json"
+```
