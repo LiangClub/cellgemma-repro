@@ -1,0 +1,94 @@
+# 13 · 论文协议复现（paper-protocol reproduction）
+
+这一份文档记录「严格按论文 Section M.1–M.3 的协议」跑一次复现的实现方式。
+与 `docs/09-first-replication.md` 的区别：
+
+| | 09 首轮复现 | 13 论文协议复现 |
+|---|---|---|
+| 输入表达 | 单细胞 library-size 归一 + log1p | **micro-pseudobulk**（k=3, 50-d PCA, balanced k-means）→ 目标深度 12,441 → log1p |
+| 先验 | Δ̄_global（全数据集均值） | **Δ̄_cell**（同细胞系跨扰动，留一法） |
+| prompt regime | `global` | **`cellline`**（`Mean Cell Line prediction:`） |
+| 基因注释 | 无 | STRING 前 20 条 `A functional B` + mygene 摘要 + 细胞系描述 |
+| decoder 模式 | standard | **residual**（`y = max(0, x_ctrl+Δ̄) + δ`） |
+| 指标 | 全基因 Pearson、top-k 掩码 | **DEG 掩码**（Wilcoxon ≥4.2 / FDR<0.05）+ split-half 上界 + NR |
+
+## 为什么必须这样跑
+
+1. **Cell sentence 是 top-1000 表达基因的排序**，不是全部基因；伪 bulk 之后的 `x_ctrl` 与单细胞均值尺度不同。
+2. **先验决定任务**：论文 Table M.2 四种先验对应不同的 decoder one-hot 槽位；用错先验再套 task 7，残差会被放大成噪声。
+3. **Pearson Δ 只在 DEG 上算**：全基因口径会被「大量高表达但不变的基因」主导，mean-shift 基线虚高，NR 分母也失真。
+
+## 一键运行（212 上，容器内）
+
+```bash
+docker exec cellgemma bash -lc 'cd /work && export USE_HUB_KERNELS=NO && \
+  python -u code/scripts/paper_repro.py \
+    --auto-targets 10 \          # 或 --targets CEBPA,TP73,...
+    --control-cells 1200 \
+    --samples 2 --max-new-tokens 2048 \
+    --out runs/20261203-1145-paper-norman'
+```
+
+产物：
+
+```
+runs/<ts>-paper-norman/
+  prompt_<GENE>.txt          # 完整 prompt（可人工核对 Source / 先验 / Target）
+  gen_<GENE>_s{0,1}.txt      # 模型原始输出（空格分隔的 +GENE/-GENE 列表）
+  vectors_<GENE>.npz         # x_ctrl / x_base / delta_cell / true_delta / pred_delta / DEG 掩码
+  results.jsonl              # 逐靶：wilcoxon/fdr/all/top1000 的 r、upper、NR
+  summary.json               # 汇总（mean_wilcoxon_r、mean_wilcoxon_nr、mean_upper）
+```
+
+## 离线诊断（不开 GPU）
+
+```bash
+python code/scripts/analyze_tasks.py --run runs/<ts>-paper-norman
+```
+
+回答三件事：
+
+1. **task 索引**：同一批生成用 task 0/1/2/3/7 重解码，哪个 `r` 最高；
+2. **模型是否加值**：`residual_r = corr(δ, true−Δ̄_cell)`，>0 说明超出先验；
+3. **文本本身有没有信号**：`sign_acc`（列表符号 vs 真实符号）、`rank_rho`（列表顺序 vs |真实效应|），完全不经过 decoder。
+
+## 已踩过的坑
+
+- `balanced_kmeans_groups` 曾把 `groups` 初始化成 m 个空 list 后又 append → 返回 2m 个簇（一半全零），pseudobulk 行数翻倍。**修法**：初始化为 `[]`。
+- 模型输出是**单行空格分隔**，按行解析会得到 0 条。
+- 大小写：h5ad 里是 `C19orf26`，输入 `C19ORF26` 需要归一。
+- baseline 用零向量算 Pearson 会触发 `constant vector` → 用 Δ̄_cell 与实际真值的相关。
+- heredoc 上传大文件会静默截断 → 用 `box_ssh.put_dir` + md5 校验。
+
+---
+
+## 8. 首次端到端跑通（2026-12-03，run `20261203-1145-paper-norman`）
+
+### 8.1 配置
+- 数据：Norman（scPerturb），control 1,200 细胞；105 个单基因 CRISPRa 条件各 3 个 pseudobulk（50-d PCA balanced k-means，目标深度 12,441，log1p）。
+- 协议：cell-line 先验（留一 Δ̄_cell）+ Table M.3 顺序 + STRING/mygene 注释；M=2，2,048 token，T=0.7，seed=0。
+- 10 个靶：ARID1A CEBPA HES7 HOXA13 IKZF3 NIT1 PRDM1 SPI1 TP73 ZBTB10（按 mean|Δ̄| 自动选）。
+
+### 8.2 解码口径是最关键的开关
+| 口径 | mean r（DEG 上，delta 级） | mean NR |
+|---|---:|---:|
+| task 7 + 全局 rank（首跑） | 0.004 | −4.49 |
+| task 0 + 符号内 rank | 0.619 | −0.96 |
+
+同一批生成、只换解码参数。decoder 的 task one-hot 与 rank 口径必须按数据集 BN 统计反推（norman：offset 0/1/2/6/7 有效，offset 3/4/5 恒 0）。
+
+### 8.3 与基线对照（delta 级 Pearson，DEG 掩码 = Wilcoxon ≥4.2）
+| 指标 | 值 |
+|---|---:|
+| 模型 r（10 靶均值） | 0.619 |
+| cell-line 先验 Δ̄_cell 单独 | 0.785 |
+| mean-shift（Δ̄ 全局） | 0.798 |
+| split-half 上界 | 0.983 |
+| NR | −1.10 |
+
+模型在其生成列表上符号正确率 0.95–1.00、与真实残差相关 0.22–0.55；但先验本身太强（Δ̄_cell 已达 0.785），模型加入的 δ 反而把总相关拉低。
+
+### 8.4 结论与下一步
+1. 模型没有坏：文本列表的符号与真实变化高度一致。
+2. 我们的 Δ̄_cell 比论文报告的先验强得多（论文 mean-shift ≈0.46），说明先验构造与他们的不一致——最可能是 pseudobulk 把 105 个 CRISPRa 条件的共享批次效应放大了。
+3. 下一步：① 用真实 Δ̄_global（全部 236 条件）替代 10 靶均值；② 对 Δ̄_cell 去共享分量（残差化）；③ 再跑 regime=perturbation 对照。
