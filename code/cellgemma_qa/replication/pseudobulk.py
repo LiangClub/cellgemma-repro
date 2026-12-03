@@ -43,10 +43,15 @@ def balanced_kmeans_groups(
     seed: int = 0,
     max_iter: int = 60,
 ) -> list[np.ndarray]:
-    """Return clusters of exactly ``k`` cell indices (M = floor(N/k) of them)."""
+    """Balanced k-means with ``k`` clusters, each of size ``floor(N/k)`` cells.
+
+    (An earlier version had this inverted — ``N//k`` clusters of ``k`` cells —
+    which turned every "pseudobulk" into a 3-cell profile and made the shared
+    dropout pattern look like a real perturbation effect.)
+    """
     n = X_raw.shape[0]
-    m = n // k
-    if m < 1:
+    size = n // k
+    if size < 1:
         return []
 
     lib = X_raw.sum(axis=1, keepdims=True)
@@ -56,7 +61,7 @@ def balanced_kmeans_groups(
     Z = (Z - Z.mean(0)) / (Z.std(0) + 1e-8)
 
     rng = np.random.default_rng(seed)
-    centers = Z[rng.choice(n, size=m, replace=False)].copy()
+    centers = Z[rng.choice(n, size=k, replace=False)].copy()
     labels = np.full(n, -1, dtype=int)
     for _ in range(max_iter):
         d = ((Z[:, None, :] - centers[None, :, :]) ** 2).sum(-1)
@@ -64,24 +69,24 @@ def balanced_kmeans_groups(
         if np.array_equal(new, labels):
             break
         labels = new
-        for j in range(m):
+        for j in range(k):
             members = labels == j
             if members.any():
                 centers[j] = Z[members].mean(0)
 
     d = ((Z[:, None, :] - centers[None, :, :]) ** 2).sum(-1)
     assigned = np.full(n, -1, dtype=int)
-    for j in range(m):
+    for j in range(k):
         take = 0
         for c in np.argsort(d[:, j]):
             if assigned[c] == -1:
                 assigned[c] = j
                 take += 1
-                if take >= k:
+                if take >= size:
                     break
-    room = [k - int((assigned == j).sum()) for j in range(m)]
+    room = [size - int((assigned == j).sum()) for j in range(k)]
     for c in np.where(assigned == -1)[0]:
-        cand = [j for j in range(m) if room[j] > 0]
+        cand = [j for j in range(k) if room[j] > 0]
         if not cand:
             break
         j = min(cand, key=lambda t: d[c, t])
@@ -89,9 +94,9 @@ def balanced_kmeans_groups(
         room[j] -= 1
 
     groups: list[np.ndarray] = []
-    for j in range(m):
+    for j in range(k):
         idx = np.where(assigned == j)[0]
-        if len(idx) == k:
+        if len(idx) > 0:
             groups.append(idx)
     return groups
 
