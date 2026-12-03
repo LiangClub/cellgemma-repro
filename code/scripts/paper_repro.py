@@ -125,75 +125,89 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="debug: only first N targets")
     ap.add_argument("--prior-conditions", type=int, default=0, help="debug: cap conditions used for Delta_cell")
     ap.add_argument("--auto-targets", type=int, default=0, help="pick N conditions with the largest mean |delta|")
+    ap.add_argument("--pseudobulk", default="", help="reuse a pseudobulk.npz built by build_pseudobulk.py")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
     t_start = time.time()
 
-    import anndata as ad
+    if args.pseudobulk:
+        log(f"reusing pseudobulk {args.pseudobulk}")
+        zz = np.load(args.pseudobulk, allow_pickle=True)
+        names = [str(g).upper() for g in zz["genes"]]
+        x_ctrl = np.asarray(zz["x_ctrl"], float)
+        ctrl_pb = np.asarray(zz["ctrl_pb"], float)
+        conds = [str(c) for c in zz["conds"]]
+        pert_pb = np.asarray(zz["pert_pb"], float)
+        single_pbs = {c: pert_pb[i] for i, c in enumerate(conds)}
+        delta_all = np.stack([m.mean(0) - x_ctrl for m in single_pbs.values()])
+        target_list = [t.strip().upper() for t in args.targets.split(",") if t.strip()]
+        log(f"pseudobulk: {len(single_pbs)} conditions, {len(names)} genes")
+    else:
+        import anndata as ad
 
-    log(f"loading {args.h5ad}")
-    adata = ad.read_h5ad(args.h5ad)
-    names = [str(g).upper() for g in adata.var_names]
-    obs = adata.obs
-    col = "perturbation" if "perturbation" in obs else "gene"
-    labels = obs[col].astype(str).to_numpy()
-    nperts = obs["nperts"].to_numpy() if "nperts" in obs else np.ones(len(labels))
-    log(f"cells={adata.n_obs} genes={len(names)} conditions={len(set(labels))}")
+        log(f"loading {args.h5ad}")
+        adata = ad.read_h5ad(args.h5ad)
+        names = [str(g).upper() for g in adata.var_names]
+        obs = adata.obs
+        col = "perturbation" if "perturbation" in obs else "gene"
+        labels = obs[col].astype(str).to_numpy()
+        nperts = obs["nperts"].to_numpy() if "nperts" in obs else np.ones(len(labels))
+        log(f"cells={adata.n_obs} genes={len(names)} conditions={len(set(labels))}")
 
-    target_list = [t.strip().upper() for t in args.targets.split(",") if t.strip()]
-    if args.limit:
-        target_list = target_list[: args.limit]
+        target_list = [t.strip().upper() for t in args.targets.split(",") if t.strip()]
+        if args.limit:
+            target_list = target_list[: args.limit]
 
-    # condition index ------------------------------------------------------
-    ctrl_idx = np.where(labels == args.control_label)[0]
-    rng = np.random.default_rng(args.seed)
-    if ctrl_idx.size > args.control_cells:
-        ctrl_idx = rng.choice(ctrl_idx, size=args.control_cells, replace=False)
-    log(f"control cells used: {ctrl_idx.size}")
+        # condition index ------------------------------------------------------
+        ctrl_idx = np.where(labels == args.control_label)[0]
+        rng = np.random.default_rng(args.seed)
+        if ctrl_idx.size > args.control_cells:
+            ctrl_idx = rng.choice(ctrl_idx, size=args.control_cells, replace=False)
+        log(f"control cells used: {ctrl_idx.size}")
 
-    singles = {}
-    for lab in sorted(set(labels)):
-        if lab == args.control_label:
-            continue
-        idx = np.where(labels == lab)[0]
-        if idx.size < args.k * 3:
-            continue
-        if np.all(nperts[idx] == 1):
-            singles[lab] = idx
-    log(f"single-gene conditions with >=3 pseudobulks: {len(singles)}")
+        singles = {}
+        for lab in sorted(set(labels)):
+            if lab == args.control_label:
+                continue
+            idx = np.where(labels == lab)[0]
+            if idx.size < args.k * 3:
+                continue
+            if np.all(nperts[idx] == 1):
+                singles[lab] = idx
+        log(f"single-gene conditions with >=3 pseudobulks: {len(singles)}")
 
-    def pb(idx: np.ndarray) -> np.ndarray | None:
-        X = adata.X[idx]
-        X = X.toarray() if hasattr(X, "toarray") else np.asarray(X)
-        return pseudobulk_counts(
-            X.astype(np.float32), k=args.k, target_depth=args.depth, n_pcs=args.n_pcs, seed=args.seed
-        )
+        def pb(idx: np.ndarray) -> np.ndarray | None:
+            X = adata.X[idx]
+            X = X.toarray() if hasattr(X, "toarray") else np.asarray(X)
+            return pseudobulk_counts(
+                X.astype(np.float32), k=args.k, target_depth=args.depth, n_pcs=args.n_pcs, seed=args.seed
+            )
 
-    log("pseudobulking control")
-    ctrl_pb = pb(ctrl_idx)
-    if ctrl_pb is None:
-        raise SystemExit("control condition produced < 3 pseudobulks")
-    x_ctrl = ctrl_pb.mean(0)
+        log("pseudobulking control")
+        ctrl_pb = pb(ctrl_idx)
+        if ctrl_pb is None:
+            raise SystemExit("control condition produced < 3 pseudobulks")
+        x_ctrl = ctrl_pb.mean(0)
 
-    log("pseudobulking all single-gene conditions (for Delta_cell)")
-    single_pbs: dict[str, np.ndarray] = {}
-    items = list(singles.items())
-    if args.prior_conditions and len(items) > args.prior_conditions:
-        keep = set(target_list)
-        pool = [kv for kv in items if kv[0] not in keep]
-        pick = rng.choice(len(pool), size=min(args.prior_conditions, len(pool)), replace=False)
-        items = [pool[i] for i in pick] + [kv for kv in items if kv[0] in keep]
-    for i, (lab, idx) in enumerate(items):
-        m = pb(idx)
-        if m is not None:
-            single_pbs[lab] = m
-        if (i + 1) % 20 == 0:
-            log(f"  {i + 1}/{len(items)} conditions pseudobulked")
+        log("pseudobulking all single-gene conditions (for Delta_cell)")
+        single_pbs: dict[str, np.ndarray] = {}
+        items = list(singles.items())
+        if args.prior_conditions and len(items) > args.prior_conditions:
+            keep = set(target_list)
+            pool = [kv for kv in items if kv[0] not in keep]
+            pick = rng.choice(len(pool), size=min(args.prior_conditions, len(pool)), replace=False)
+            items = [pool[i] for i in pick] + [kv for kv in items if kv[0] in keep]
+        for i, (lab, idx) in enumerate(items):
+            m = pb(idx)
+            if m is not None:
+                single_pbs[lab] = m
+            if (i + 1) % 20 == 0:
+                log(f"  {i + 1}/{len(items)} conditions pseudobulked")
 
-    delta_all = np.stack([m.mean(0) - x_ctrl for m in single_pbs.values()])
-    log(f"Delta_cell matrix: {delta_all.shape}")
+        delta_all = np.stack([m.mean(0) - x_ctrl for m in single_pbs.values()])
+        log(f"Delta_cell matrix: {delta_all.shape}")
 
     gene_index = {g: i for i, g in enumerate(names)}
     decoder = Decoder.from_dir(args.decoder)
