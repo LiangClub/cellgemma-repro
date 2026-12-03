@@ -1,0 +1,198 @@
+"""Train a dataset-specific ExpressionDecoder (the 2.5k-parameter MLP).
+
+The decoder never sees genes: it maps a 13-dim feature vector
+
+    [sign, rank (1-based within sign), N_up, N_down, task_one_hot(8), x_base]
+
+to a bounded residual ``delta`` that is added to ``x_base``.  So "fine-tuning the
+MLP for my own data" means:
+
+1. build pseudobulk profiles (``build_pseudobulk.py``) -> control mean + per-condition delta
+2. run CellGemma on every condition -> signed gene lists (``gen_<cond>_s*.txt``)
+3. turn list + target delta into training rows (this script)
+4. fit the MLP with the paper loss (asymmetric MSE, alpha=50), 1 epoch
+5. validate against mean-shift (NR) before using it
+
+Example (on the box, inside the container):
+
+    python code/scripts/train_decoder.py \
+        --pseudobulk runs/20261203-1730-pb-k562/pseudobulk.npz \
+        --outputs runs/20261203-1800-paper-k562 \
+        --out weights/decoders/k562_finetuned \
+        --task-index 7 --epochs 1
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from cellgemma_qa.output_qa import parse_gene_list  # noqa: E402
+from cellgemma_qa.safetensors_io import write_safetensors_f32  # noqa: E402
+
+EPS = 1e-6
+
+
+def inverse_shift(delta_hat: np.ndarray, x_base: np.ndarray, eps: float = EPS) -> np.ndarray:
+    """Invert ``bounded_shift`` so the target lives in the MLP's raw output space."""
+    x_base = np.asarray(x_base, dtype=np.float64)
+    d = np.asarray(delta_hat, dtype=np.float64) - eps
+    ctrl_safe = x_base + eps
+    raw_pos = d
+    ratio = np.clip(1.0 + d / ctrl_safe, 1e-6, None)
+    raw_neg = ctrl_safe * np.log(ratio)
+    return np.where(d > 0, raw_pos, raw_neg)
+
+
+def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
+    z = np.load(pseudobulk, allow_pickle=True)
+    genes = [str(g) for g in z["genes"]]
+    index = {g: i for i, g in enumerate(genes)}
+    x_ctrl = np.asarray(z["x_ctrl"], float)
+    ctrl_pb = np.asarray(z["ctrl_pb"], float)
+    conds = [str(c) for c in z["conds"]]
+    pert_pb = np.asarray(z["pert_pb"], float)
+    deltas = pert_pb.mean(1) - x_ctrl
+
+    rows, targets = [], []
+    used = 0
+    for ci, cond in enumerate(conds):
+        files = sorted(glob.glob(os.path.join(outputs, f"gen_{cond}_s*.txt")))
+        if not files:
+            continue
+        loo = np.delete(deltas, ci, 0).mean(0) if prior_mode == "cellline" else deltas.mean(0)
+        x_base = np.clip(loo, 0, None)
+        true_delta = deltas[ci]
+        target_delta = true_delta - x_base
+        target_delta = np.maximum(target_delta, -x_base)  # y >= 0
+
+        for path in files:
+            items, _bad = parse_gene_list(open(path, encoding="utf-8").read())
+            if not items:
+                continue
+            n_up = sum(1 for s, _ in items if s > 0)
+            n_down = len(items) - n_up
+            seen_up = seen_down = 0
+            for sign, gene in items:
+                gi = index.get(gene)
+                if gi is None:
+                    continue
+                if sign > 0:
+                    seen_up += 1
+                    rank = seen_up
+                else:
+                    seen_down += 1
+                    rank = seen_down
+                feat = np.zeros(13, dtype=np.float32)
+                feat[0] = 1.0 if sign > 0 else 0.0
+                feat[1] = float(rank)
+                feat[2] = float(n_up)
+                feat[3] = float(n_down)
+                if 0 <= task_index < 8:
+                    feat[4 + task_index] = 1.0
+                feat[12] = float(x_base[gi])
+                rows.append(feat)
+                targets.append(float(inverse_shift(target_delta[gi], max(x_base[gi], 0.0))))
+            used += 1
+    return np.asarray(rows, np.float32), np.asarray(targets, np.float32), used
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--pseudobulk", required=True)
+    ap.add_argument("--outputs", required=True, help="run dir with gen_<cond>_s*.txt")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--task-index", type=int, default=7)
+    ap.add_argument("--prior", default="cellline", choices=["cellline", "global"])
+    ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--batch", type=int, default=4096)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--alpha", type=float, default=50.0, help="weight on over-shoot (paper: 50)")
+    ap.add_argument("--hidden", default="32,32,32")
+    ap.add_argument("--init", default="", help="warm start from an existing decoder dir")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--val-frac", type=float, default=0.15)
+    args = ap.parse_args()
+
+    import torch
+
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    X, y, n_lists = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior)
+    print(f"rows={X.shape[0]} from {n_lists} lists, target mean={y.mean():.4f} std={y.std():.4f}")
+    if X.shape[0] < 1000:
+        raise SystemExit("too few rows - need more generated lists before training a decoder")
+
+    n_val = int(len(X) * args.val_frac)
+    perm = np.random.permutation(len(X))
+    val, train = perm[:n_val], perm[n_val:]
+
+    widths = [int(h) for h in args.hidden.split(",")]
+    layers: list = [torch.nn.BatchNorm1d(13), torch.nn.BatchNorm1d(13)]
+    prev = 13
+    for w in widths:
+        layers += [torch.nn.Linear(prev, w), torch.nn.ReLU()]
+        prev = w
+    layers += [torch.nn.Linear(prev, 1)]
+    model = torch.nn.Sequential(*layers)
+    if args.init:
+        from cellgemma_qa.decoder import Decoder
+
+        base = Decoder.from_dir(args.init)
+        state = model.state_dict()
+        loaded = 0
+        for k, v in base.state.items():
+            if k in state and state[k].shape == torch.Size(v.shape):
+                state[k] = torch.from_numpy(v)
+                loaded += 1
+        model.load_state_dict(state)
+        print(f"warm start: {loaded} tensors from {args.init}")
+
+    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    Xt = torch.from_numpy(X[train])
+    yt = torch.from_numpy(y[train])
+    model.train()
+    for epoch in range(args.epochs):
+        idx = np.random.permutation(len(Xt))
+        total = 0.0
+        for start in range(0, len(idx), args.batch):
+            sel = idx[start : start + args.batch]
+            if len(sel) < 2:
+                continue
+            xb, yb = Xt[sel], yt[sel]
+            pred = model(xb).squeeze(-1)
+            w = torch.where(pred.abs() > yb.abs(), torch.full_like(yb, args.alpha), torch.ones_like(yb))
+            loss = (w * (pred - yb) ** 2).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            total += float(loss) * len(sel)
+        print(f"epoch {epoch + 1}/{args.epochs} loss={total / len(idx):.5f}")
+
+    os.makedirs(args.out, exist_ok=True)
+    sd = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in model.state_dict().items()}
+    write_safetensors_f32(os.path.join(args.out, "model.safetensors"), sd)
+    json.dump({"input_dim": 12, "hidden_dims": widths},
+              open(os.path.join(args.out, "config.json"), "w"), indent=2)
+
+    model.eval()
+    with torch.no_grad():
+        pred_val = model(torch.from_numpy(X[val])).squeeze(-1).numpy()
+    rmse = float(np.sqrt(np.mean((pred_val - y[val]) ** 2)))
+    r = float(np.corrcoef(pred_val, y[val])[0, 1]) if pred_val.std() > 0 else 0.0
+    print(f"val rmse={rmse:.5f} r={r:.3f} (raw target space)")
+    json.dump(dict(rows=int(X.shape[0]), lists=n_lists, val_rmse=rmse, val_r=r,
+                   epochs=args.epochs, task_index=args.task_index, prior=args.prior),
+              open(os.path.join(args.out, "train_summary.json"), "w"), indent=2)
+    print(f"saved decoder to {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
