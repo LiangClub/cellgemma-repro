@@ -109,6 +109,9 @@ def main(argv=None) -> int:
     ap.add_argument("--save-vectors", action="store_true", help="把 pred/true 矩阵存成 vectors.npz（fig3 用）")
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
+    # 允许 --labels "A,B,C" 这种写法（否则 argparse 会当成一个标签）
+    if args.labels and len(args.labels) == 1 and "," in args.labels[0]:
+        args.labels = [x.strip() for x in args.labels[0].split(",") if x.strip()]
 
     out = Path(args.out)
     (out / "gen").mkdir(parents=True, exist_ok=True)
