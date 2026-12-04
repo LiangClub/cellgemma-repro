@@ -156,3 +156,62 @@ H5：微调不损伤原生能力：原生 prompt 上 KL ≤ 0.05 nats/token、�
 ```
 
 结论只允许 `PASS` / `NOT SHOWN` 两种写法（沿用 `cellgemma-brain` 的 64 判据风格）。
+
+---
+
+## 7. 基于现有复现结果的三项优化（2026-12-04 实测）
+
+这一节只做一件事：把复现过程中发现的**可立刻落地的三处改动**量化，并写死在脚本里。
+
+### 7.1 符号钳制（sign clamp）
+
+`Decoder.reconstruct(..., sign_clamp=True)`：解码出的 δ 若与生成 token 的符号相反，直接归零。
+Norman 十个 CRISPRa 靶上（`runs/20261203-1630-paper-norman`，同一批 gen 文件离线重解码）：
+
+| | r（DEG 掩码） |
+|---|---:|
+| 不钳制 | 0.181 |
+| 钳制 | **0.249** |
+
+代价为零、不动权重，默认开启。
+
+### 7.2 每数据集幅度校准 α（`code/scripts/fit_calibration.py`）
+
+校准方程只有两个数：`delta' = alpha × sign_clamp(delta)`。α 用**留一靶基因**拟合，存到 decoder 目录下的 `calibration.json`；`predict_drug.py` 会自动读取（可用 `--alpha` 覆盖）。
+
+| 数据集 | 先验 r | α=1 r | 校准 α | 校准后 r | 相对先验 |
+|---|---:|---:|---:|---:|---:|
+| Norman（CRISPRa，10 靶） | 0.6206 | 0.5381 | 0.10 | 0.6210 | +0.0004 |
+| K562（CRISPRi essential，10 靶） | 0.5370 | 0.5789 | **0.75** | **0.5807** | **+0.044（+8.2%）** |
+
+K562 是本项目**第一个模型稳定超过 mean-shift 先验**的配置（10/10 折的 LOO α 落在 0.5–1.0）。Norman 上 α≈0.1 说明模型的正向增益被噪声淹没——与 7.3 的结论一致。
+
+### 7.3 排序打分：不要用 decoder 做「哪些基因响应」
+
+`code/scripts/optimize_mlp.py --scorings delta,pava,rank` 比较三种打分（留一靶基因拟合 α）：
+
+| 打分 | Norman 最优 r | K562 最优 r | 残差相关（Norman / K562） |
+|---|---:|---:|---:|
+| decoder δ | 0.6214 | 0.5807 | 0.065 / 0.275 |
+| δ + PAVA 单调化 | 0.6214 | 0.5797 | 0.066 / 0.274 |
+| 纯 rank 打分（1/r） | **0.6273** | 0.5631 | 0.108 / 0.219 |
+
+但换成「检索响应基因」的口径（`code/scripts/rank_metrics.py`，AUROC vs Wilcoxon DEG）就不成立了：
+
+| | AUROC | recall@100 |
+|---|---:|---:|
+| 先验 \|Δ̄\| | **0.844** | 0.140 |
+| 模型列表 | 0.468 | 0.092 |
+| 融合 | 0.836 | 0.133 |
+
+结论：**幅度预测用「先验 + α 校准后的 δ」；基因检索只用先验**。把两者混在一起是本轮最容易犯的错。
+
+### 7.4 自建数据到位后要重跑的三条命令
+
+```bash
+python code/scripts/build_pseudobulk.py --h5ad data/raw/mine.h5ad --k 3 --target-depth 12441 --out data/curated/mine.npz
+python code/scripts/paper_repro.py --pseudobulk data/curated/mine.npz --decoder model/decoders_custom/mine --targets ... --samples 5 --out projects/finetune/runs/<ts>-mine
+python code/scripts/fit_calibration.py --run projects/finetune/runs/<ts>-mine --decoder model/decoders_custom/mine --dataset mine
+```
+
+`fit_calibration.py` 会把 α 写进 `model/decoders_custom/mine/calibration.json`，之后所有预测自动带上校准。

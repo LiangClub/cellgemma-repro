@@ -1,4 +1,4 @@
-"""Drug-response prediction driver (CellGemma + dataset decoder).
+﻿"""Drug-response prediction driver (CellGemma + dataset decoder).
 
 Given a control expression profile, a drug description and a cell line, build the
 paper-format prompt, sample the model, decode the signed gene list with the
@@ -89,6 +89,8 @@ def main() -> int:
     ap.add_argument("--k-source", type=int, default=1000)
     ap.add_argument("--samples", type=int, default=5)
     ap.add_argument("--max-new-tokens", type=int, default=2048)
+    ap.add_argument("--alpha", type=float, default=None, help="覆盖 calibration.json 的幅度系数")
+    ap.add_argument("--sign-clamp", action="store_true", help="强制 δ 符号与生成列表一致")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True)
     ap.add_argument("--dry-run", action="store_true", help="build the prompt only, no model load")
@@ -131,6 +133,11 @@ def main() -> int:
         return 0
 
     decoder = Decoder.from_dir(args.decoder)
+    calib = {"alpha": 1.0, "sign_clamp": False}
+    calib_path = os.path.join(args.decoder, "calibration.json")
+    if os.path.isfile(calib_path):
+        with open(calib_path, encoding="utf-8") as fh:
+            calib.update(json.load(fh))
     tok, model = infer.load_model(args.model, "auto")
     outs = infer.generate(tok, model, text, args.samples, args.max_new_tokens, args.seed)
 
@@ -182,3 +189,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
