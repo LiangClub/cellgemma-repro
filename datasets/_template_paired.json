@@ -1,0 +1,27 @@
+{
+  "_doc": "治疗前后配对模板：每个病人（donor）的前后两个时间点合成一个条件，x_base=治疗前均值，delta=治疗后−治疗前。用于训自定义 MLP。",
+  "name": "example_pre_post",
+  "source": {
+    "type": "h5ad",
+    "path": "data/raw/example_paired.h5ad",
+    "layer": "counts"
+  },
+  "obs": {
+    "condition": null,
+    "control": null,
+    "donor": "patient_id",
+    "timepoint": "timepoint",
+    "pre": "pre",
+    "cell_type": "cell_type",
+    "label": "response"
+  },
+  "mode": "paired",
+  "genes": {
+    "uppercase": true,
+    "min_cells": 3
+  },
+  "normalize": "auto",
+  "max_cells_per_group": 500,
+  "min_cells": 10,
+  "seed": 0
+}

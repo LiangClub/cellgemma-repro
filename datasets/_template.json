@@ -1,0 +1,28 @@
+{
+  "_doc": "通用数据集清单：换数据方向只改这个文件，不改代码。字段含义见 docs/20-generic-interface.md",
+  "name": "example_drug_screen",
+  "source": {
+    "type": "h5ad",
+    "path": "data/raw/example.h5ad",
+    "layer": null
+  },
+  "obs": {
+    "condition": "perturbation",
+    "control": "control",
+    "donor": null,
+    "timepoint": null,
+    "pre": "pre",
+    "cell_type": "cell_type",
+    "label": "response"
+  },
+  "mode": "condition",
+  "genes": {
+    "uppercase": true,
+    "min_cells": 3
+  },
+  "normalize": "auto",
+  "max_cells_per_group": 400,
+  "max_control_cells": 2000,
+  "min_cells": 3,
+  "seed": 0
+}

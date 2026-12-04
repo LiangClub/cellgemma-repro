@@ -15,7 +15,7 @@
 ├── Makefile                   ← 统一入口，先 `make help`
 ├── .github/workflows/ci.yml   ← CPU 自检 CI（无 GPU）
 │
-├── code/                      ← 所有代码（唯一代码根）
+├── datasets/          5K    通用数据清单（_template*.json），换数据方向只改这里\n├── code/                      ← 所有代码（唯一代码根）
 │   ├── cellgemma_qa/          ← 可 import 的库
 │   │   ├── decoder.py         ← Stage-2 MLP 复原（含 sign clamp / M.9 边界）
 │   │   ├── prompt.py          ← 5 种 prompt regime
@@ -168,4 +168,5 @@ docker exec cellgemma bash -lc 'cd /work && export USE_HUB_KERNELS=NO && <comman
 ## English summary
 
 A reproducible workspace for `google/cellgemma-e4b`: contract checks (tokenizer, length, decoder), throughput benchmarks, paper-protocol replication on Norman/K562, and a fine-tuning harness (decoder retraining + LoRA). Key finding: the model's signed gene lists carry real signal (sign accuracy 0.95) but the Stage-2 decoder cannot turn that into amplitude-level accuracy, and the list is not target-specific under a shuffled-target audit.
+
 
