@@ -1,0 +1,2 @@
+﻿name,type,gene,drug,smiles,concentration,description,kg,cell_name,cell_line_description,kind
+Dexamethasone,drug,,Dexamethasone,CC1(C)C2CCC1(CS(O)(=O)=O)C(=O)C2,1 uM,synthetic glucocorticoid,,A549,A549 is a lung adenocarcinoma cell line.,

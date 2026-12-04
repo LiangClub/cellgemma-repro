@@ -170,3 +170,4 @@ docker exec cellgemma bash -lc 'cd /work && export USE_HUB_KERNELS=NO && <comman
 A reproducible workspace for `google/cellgemma-e4b`: contract checks (tokenizer, length, decoder), throughput benchmarks, paper-protocol replication on Norman/K562, and a fine-tuning harness (decoder retraining + LoRA). Key finding: the model's signed gene lists carry real signal (sign accuracy 0.95) but the Stage-2 decoder cannot turn that into amplitude-level accuracy, and the list is not target-specific under a shuffled-target audit.
 
 
+

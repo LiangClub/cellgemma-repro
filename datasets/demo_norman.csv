@@ -1,0 +1,5 @@
+﻿name,type,gene,drug,smiles,concentration,description,kg,cell_name,cell_line_description,kind
+KLF1_kd,kd,KLF1,,,,,,K562,K562 is a chronic myeloid leukemia cell line.,Gene knockdown
+CEBPA_oe,oe,CEBPA,,,,,,K562,K562 is a chronic myeloid leukemia cell line.,Gene activation
+CEBPA_KLF1,combo,CEBPA;KLF1,,,,,,K562,K562 is a chronic myeloid leukemia cell line.,Gene activation
+DMSO,vehicle,,,,,,,K562,K562 is a chronic myeloid leukemia cell line.,

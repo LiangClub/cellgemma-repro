@@ -1,4 +1,4 @@
-"""Prompt 契约：按论文 Table M.1/M.2/M.3 逐字复刻。
+﻿"""Prompt 契约：按论文 Table M.1/M.2/M.3 逐字复刻。
 
 ⚠️ 重要：CellGemma 不是"一套 prompt"，而是 **4 种条件化 regime + 1 种组合扰动**，
    每种 regime 的**指令文本和先验字段名都不一样**（论文 Table M.2）。用错 regime
@@ -182,6 +182,33 @@ def build_cytokine_text(
     )
 
 
+def build_combo_text(
+    kind: str,
+    genes: list[str],
+    kg_sentences: str | list[str],
+    description: str | None = None,
+    cell_name: str | None = None,
+    cell_line_description: str | None = None,
+    strict: bool = False,
+) -> str:
+    """组合扰动：`Gene activation: A, B`（Norman/Tahoe 里有成对组合）。
+
+    KG 句取两个基因邻居的并集，预算不变。
+    """
+    if not genes:
+        raise ValueError("组合扰动至少要一个基因")
+    if isinstance(kg_sentences, str):
+        sentences = [s for s in kg_sentences.splitlines() if s.strip()]
+    else:
+        sentences = [s.strip() for s in kg_sentences if s and s.strip()]
+    if not sentences and strict:
+        raise ValueError("缺少知识图谱句")
+    lines = [f"{kind}: {', '.join(genes)}", *sentences]
+    if description:
+        lines.append(f"Gene description: {description.strip()}")
+    lines.extend(_cell_lines(cell_name, cell_line_description))
+    return "\n".join(lines)
+
 def _cell_lines(cell_name: str | None, cell_line_description: str | None) -> list[str]:
     out = []
     if cell_name:
@@ -304,3 +331,4 @@ if __name__ == "__main__":
         )
         problems = check_prompt_contract(p, regime)
         print(f"{regime:14s} len={len(p):6d}  契约: {problems or '无'}")
+
