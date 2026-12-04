@@ -462,6 +462,7 @@ CUDA context/碎片 ≈ 1.0–2.0 GiB
 | 14 | 16 | 4096 | 1 | 关 | CPU | 8.8 | 11.5 | 0.5 | **22.0** | ⚠️ 极易 OOM |
 | 15 | 16 | 4096 | 1 | 关 | GPU | 14.4 | 11.5 | 0.5 | **27.6** | ❌ 必 OOM |
 | 16 | 16 | 2048 | 2 | 开 | CPU | 8.8 | 2.3 | 0.5 | **12.8** | ✅ |
+| 17 | 8 | 4096 | 1 | 开 | CPU | 8.8 | 1.8 | 0.3 | **12.1** | ✅ 小数据更稳 |
 
 怎么读这张表：
 
@@ -776,14 +777,32 @@ greedy agreement = mean_t 1[argmax p_base == argmax p_tuned]
 3. 用 `train_decoder.py` 拟合。
 
 ```bash
+# 0) 生成 SFT jsonl（这里只借用它的 train/val/test 条件和 split；target 由 §1 的 DE 规则得到）
+python code/scripts/build_sft_jsonl.py \
+  --h5ad data/raw/your.h5ad --out runs/sft/train.jsonl \
+  --k-source 700 --max-target 300 --val-frac 0.1 --test-frac 0.1
+
 # 1) 伪批
 python code/scripts/build_pseudobulk.py \
   --h5ad data/raw/your.h5ad --control-label control \
   --k 3 --depth 12441 --out runs/pb-mine
 
-# 2) 对训练条件生成（可并行；--samples 1 起步）
-python code/scripts/paper_repro.py \
+# 2a) 从训练 jsonl 取 train 侧条件名（逗号列表，和 pseudobulk 的 conds 对齐）
+mkdir -p runs/gen-mine
+python - <<'PY' > runs/gen-mine/conditions.txt
+import json
+seen = []
+for line in open("runs/sft/train.jsonl", encoding="utf-8"):
+    r = json.loads(line)
+    if r.get("split") == "train":
+        seen.append(r["condition"])
+print(",".join(dict.fromkeys(seen)))
+PY
+
+# 2b) 只生成、不加载 decoder；写 gen_<cond>_s*.txt
+python code/scripts/gen_lists.py \
   --pseudobulk runs/pb-mine/pseudobulk.npz \
+  --conditions runs/gen-mine/conditions.txt \
   --model weights --samples 1 --max-new-tokens 2048 \
   --regime cellline --k-source 700 --out runs/gen-mine
 
@@ -901,7 +920,16 @@ print("multi-token genes", len(set(bad)))
 assert not bad and lens[-1] <= 4096, "fix k_source/max_target"
 PY
 
-# 3) 训练（先 --max-steps 10 验证显存/标签，再正式跑）
+# 3a) 冒烟：10 个 update 验证显存/标签，不写正式目录
+mkdir -p runs/lora-smoke
+python code/scripts/train_lora.py \
+  --model /work/weights --data runs/sft/train.jsonl \
+  --out runs/lora-smoke --max-len 4096 --max-steps 10 \
+  --lora-r 16 --lora-alpha 32 --lora-dropout 0.05 \
+  --lr 1e-4 --micro-batch 1 --grad-accum 16 --ple-cpu \
+  2>&1 | tee runs/lora-smoke/train.log
+
+# 3b) 正式训练
 mkdir -p runs/lora-r16
 python code/scripts/train_lora.py \
   --model /work/weights --data runs/sft/train.jsonl \
@@ -969,6 +997,7 @@ docker exec -it cellgemma bash -lc '
 | decoder 细节 | [14-drug-response.md](14-drug-response.md) |
 | 微调数据门槛/验收 | [projects/finetune/README.md](../projects/finetune/README.md) |
 | 数据构造脚本 | [code/scripts/build_sft_jsonl.py](../code/scripts/build_sft_jsonl.py) |
+| 批量生成脚本（无 decoder） | [code/scripts/gen_lists.py](../code/scripts/gen_lists.py) |
 | LoRA 训练脚本 | [code/scripts/train_lora.py](../code/scripts/train_lora.py) |
 | decoder 训练脚本 | [code/scripts/train_decoder.py](../code/scripts/train_decoder.py) |
 | 公开超参参考 | [raphaelhauser/cellgemma-brain](https://github.com/raphaelhauser/cellgemma-brain) |
