@@ -25,7 +25,7 @@ from scripts.infer import load_model  # noqa: E402
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="weights")
+    ap.add_argument("--model", default="model/weights")
     ap.add_argument("--prompts", required=True, help="含 *.txt 的目录")
     ap.add_argument("--batch", nargs="*", type=int, default=[1, 2, 4, 8])
     ap.add_argument("--new-tokens", type=int, default=256)

@@ -113,8 +113,8 @@ def main() -> int:
     ap.add_argument("--max-new-tokens", type=int, default=2048)
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--batch-seq", type=int, default=0, help="sequences per generation batch (0 = samples)")
-    ap.add_argument("--model", default="weights")
-    ap.add_argument("--decoder", default="weights/decoders/norman")
+    ap.add_argument("--model", default="model/weights")
+    ap.add_argument("--decoder", default="model/decoders/norman")
     ap.add_argument("--cell-name", default="K562")
     ap.add_argument(
         "--cell-line-description",

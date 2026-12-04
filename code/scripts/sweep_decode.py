@@ -48,7 +48,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pseudobulk", required=True)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--decoder", default="weights/decoders/norman")
+    ap.add_argument("--decoder", default="model/decoders/norman")
     ap.add_argument("--cutoff", type=float, default=4.2)
     ap.add_argument("--alphas", default="0,0.1,0.2,0.4,0.6,0.8,1.0")
     ap.add_argument("--out", default="")

@@ -248,7 +248,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="CellGemma 权重下载与校验")
     ap.add_argument("--repo", default=REPO)
     ap.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
-    ap.add_argument("--out", default="weights")
+    ap.add_argument("--out", default="model/weights")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("list", help="列出仓库文件")

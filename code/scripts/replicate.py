@@ -6,7 +6,7 @@
     python code/scripts/replicate.py \
         --data /work/data/raw/norman_sample.h5ad \
         --perturbation-key perturbation --control control \
-        --model /work/weights --decoder /work/weights/decoders/norman \
+        --model /work/weights --decoder /work/model/decoders/norman \
         --n-perturbations 20 --samples 10 --baseline global \
         --out /work/runs/$(date +%Y%m%d-%H%M)-g3-norman
 
@@ -100,8 +100,8 @@ def main(argv=None) -> int:
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--cell-line-description", default="",
                     help="写进 prompt 的细胞系描述（论文 Table M.1 字段）")
-    ap.add_argument("--model", default="/work/weights")
-    ap.add_argument("--decoder", default="/work/weights/decoders/k562")
+    ap.add_argument("--model", default="/work/model/weights")
+    ap.add_argument("--decoder", default="/work/model/decoders/k562")
     ap.add_argument("--batch-settings", type=int, default=0,
                     help="一次同批生成几个 setting（0=自动：让 batch*samples≈12，实测 batch 8 是 72 tok/s）")
     ap.add_argument("--decode-mode", default="standard", choices=["standard", "residual"],

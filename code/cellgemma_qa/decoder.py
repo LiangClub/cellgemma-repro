@@ -214,6 +214,7 @@ class Decoder:
         task_index: int,
         rank_scope: str = "sign",
         clamp_negative_baseline: bool = True,
+        sign_clamp: bool = False,
     ) -> dict:
         """把 [(sign, gene), ...] 复原成表达谱。
 
@@ -222,6 +223,10 @@ class Decoder:
         x_base       : (G,) 基线表达（residual 模式传 max(0, x_ctrl+Δ̄)）
         task_index   : 8 维 one-hot 的索引，见 TASK_ONEHOT_GUESS
         rank_scope   : 'sign' = 在 up/down 各自内部排名（默认）；'all' = 全局排名
+        sign_clamp   : True 时把 δ 的符号强制对齐生成列表的符号
+                       （`+GENE` → δ≥0，`-GENE` → δ≤0）。社区报告：50.8% 的
+                       `+GENE` 被 decoder 解成负值，加 clamp 后 Norman PearsonΔ
+                       +0.5016 → +0.5560（HF discussion #9）。
         """
         x_base = np.asarray(x_base, dtype=np.float32)
         g_total = x_base.size
@@ -270,6 +275,9 @@ class Decoder:
         x = self.encode(signs, ranks, n_up, n_down, task_index, xb)
         raw = self._forward_raw(x)
         delta_hit = self.bounded_shift(raw, xb)
+        if sign_clamp:
+            delta_hit = np.where(signs > 0, np.maximum(delta_hit, 0.0),
+                                 np.minimum(delta_hit, 0.0))
 
         delta = np.zeros(g_total, dtype=np.float32)
         delta[cols] = delta_hit.astype(np.float32)

@@ -12,7 +12,7 @@
 用法（容器内，$W=/work）
 ------------------------
     python code/scripts/bench.py \
-        --model /work/weights --decoder /work/weights/decoders/k562 \
+        --model /work/weights --decoder /work/model/decoders/k562 \
         --genes-file /work/runs/<ts>-g1/data/k562_source.tsv \
         --vocab-file /work/runs/<ts>-g1/data/k562_vocab.txt \
         --gene BCL2L11 --kind "Gene knockdown" --regime global \
@@ -258,7 +258,7 @@ def to_markdown(payload: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="CellGemma 吞吐基准")
-    ap.add_argument("--model", default="/work/weights")
+    ap.add_argument("--model", default="/work/model/weights")
     ap.add_argument("--decoder", default=None)
     ap.add_argument("--task-index", type=int, default=0)
     ap.add_argument("--genes-file", required=True)

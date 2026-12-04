@@ -39,7 +39,7 @@ def parse_list(text: str) -> list[tuple[int, str]]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--decoder", default="weights/decoders/norman")
+    ap.add_argument("--decoder", default="model/decoders/norman")
     ap.add_argument("--task-index", type=int, default=0)
     ap.add_argument("--rank-scope", default="sign")
     ap.add_argument("--out", default="")

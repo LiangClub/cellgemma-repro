@@ -15,7 +15,7 @@
         --gene BAX --kg "BCL2L11 functional MCL1"
 
     # 真跑：10 条样本 → TSV
-    python scripts/infer.py --model ../weights --decoder ../weights/decoders/k562 \
+    python scripts/infer.py --model ../weights --decoder ../model/decoders/k562 \
         --task-index 0 --genes-file ../data/samples/k562_source_top1000.tsv --gene BAX \
         --kg "BCL2L11 functional MCL1" --cell-name K562 --samples 10 --out runs/g1_k562_bax.tsv
 """
@@ -130,7 +130,7 @@ def generate_batch(tok, model, prompts: list[str], n_samples: int, max_new_token
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="CellGemma G1 冒烟推理")
-    ap.add_argument("--model", default="../weights")
+    ap.add_argument("--model", default="../model/weights")
     ap.add_argument("--decoder", default=None, help="decoders/<name> 目录；不给则跳过解码")
     ap.add_argument("--task-index", type=int, default=None, help="decoder 8 维 task one-hot 下标")
     ap.add_argument("--genes-file", required=True, help="两列 tsv: gene<TAB>expression")

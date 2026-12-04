@@ -8,7 +8,7 @@ Everything is plain files so the same command works on the 3090 box:
 
     python code/scripts/predict_drug.py \
         --control-tsv data/samples/A549_control.tsv \
-        --decoder weights/decoders/sciplex \
+        --decoder model/decoders/sciplex \
         --drug-name "Dexamethasone" --smiles "CC1(C)C2CCC1(CS(O)(=O)=O)C(=O)C2" \
         --concentration "1 uM" --drug-description "synthetic glucocorticoid" \
         --cell-name A549 --cell-line-description "A549 is a lung adenocarcinoma line." \
@@ -75,8 +75,8 @@ def read_prior(path: str) -> dict[str, float]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--control-tsv", required=True, help="gene<tab>mean expression (log1p)")
-    ap.add_argument("--decoder", required=True, help="weights/decoders/<dataset>")
-    ap.add_argument("--model", default="weights")
+    ap.add_argument("--decoder", required=True, help="model/decoders/<dataset>")
+    ap.add_argument("--model", default="model/weights")
     ap.add_argument("--drug-name", required=True)
     ap.add_argument("--smiles", default="")
     ap.add_argument("--concentration", default="", help="e.g. '1 uM' - unit is required by the paper")

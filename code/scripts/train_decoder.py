@@ -18,7 +18,7 @@ Example (on the box, inside the container):
     python code/scripts/train_decoder.py \
         --pseudobulk runs/20261203-1730-pb-k562/pseudobulk.npz \
         --outputs runs/20261203-1800-paper-k562 \
-        --out weights/decoders/k562_finetuned \
+        --out model/decoders/k562_finetuned \
         --task-index 7 --epochs 1
 """
 

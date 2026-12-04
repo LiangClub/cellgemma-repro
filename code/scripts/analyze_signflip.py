@@ -52,7 +52,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--decoder", default="weights/decoders/norman")
+    ap.add_argument("--decoder", default="model/decoders/norman")
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
 

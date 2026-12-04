@@ -8,7 +8,7 @@
   5. δ 必须随基因（rank）变化：修复前 δ 在同 sign 内近常数（std≈2e-4），修复后 std>0.1。
   6. 官方协议下 PearsonΔ > 0.2（修复前为 -0.96）。
 
-运行：python code/tests/test_decoder_semantics.py      （需要 $W/weights 就绪）
+运行：python code/tests/test_decoder_semantics.py      （需要 $W/model/weights 就绪）
       pytest -q code/tests/test_decoder_semantics.py
 """
 from __future__ import annotations
@@ -20,7 +20,8 @@ import sys
 import numpy as np
 
 REPO = os.environ.get("REPO", "/work")
-WEIGHTS = os.path.join(REPO, "weights")
+WEIGHTS = os.path.join(REPO, "model", "weights")
+DECODERS = os.path.join(REPO, "model", "decoders")
 sys.path.insert(0, os.path.join(REPO, "code"))
 
 from cellgemma_qa.decoder import Decoder, TASK_ONEHOT_GUESS  # noqa: E402
@@ -30,13 +31,13 @@ _CACHE = {}
 
 
 def weights_ready() -> bool:
-    return os.path.isfile(os.path.join(WEIGHTS, "decoders", "k562", "model.safetensors")) \
+    return os.path.isfile(os.path.join(DECODERS, "k562", "model.safetensors")) \
         and os.path.isfile(os.path.join(WEIGHTS, "controls_sample.json"))
 
 
 def get_decoder(ds="k562") -> Decoder:
     if ds not in _CACHE:
-        _CACHE[ds] = Decoder.from_dir(os.path.join(WEIGHTS, "decoders", ds))
+        _CACHE[ds] = Decoder.from_dir(os.path.join(DECODERS, ds))
     return _CACHE[ds]
 
 
@@ -49,7 +50,7 @@ def get_cells(ds="k562"):
 
 
 def get_md(ds="k562"):
-    md = json.load(open(os.path.join(WEIGHTS, "decoders", ds, "mean_delta_global.json")))
+    md = json.load(open(os.path.join(DECODERS, ds, "mean_delta_global.json")))
     _, genes = get_cells(ds)
     if isinstance(md, dict):
         return np.array([float(md.get(g, 0.0)) for g in genes], dtype=np.float64)

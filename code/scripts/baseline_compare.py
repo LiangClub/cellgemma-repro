@@ -61,7 +61,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pseudobulk", required=True)
     ap.add_argument("--run", required=True, help="run dir with gen_<target>_s*.txt")
-    ap.add_argument("--decoder", default="weights/decoders/norman")
+    ap.add_argument("--decoder", default="model/decoders/norman")
     ap.add_argument("--task-index", type=int, default=0)
     ap.add_argument("--rank-scope", default="sign")
     ap.add_argument("--cutoff", type=float, default=4.2)
