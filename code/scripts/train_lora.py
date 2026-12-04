@@ -145,11 +145,9 @@ def main() -> int:
     ap.add_argument("--ple-cpu", action="store_true", help="offload the PLE table to CPU (saves ~5.7 GiB)")
     ap.add_argument("--no-grad-ckpt", action="store_true")
     ap.add_argument("--max-steps", type=int, default=-1)
-    ap.add_argument("--eval-every", type=int, default=20)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0, help="debug: cap train/val rows")
-    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     set_seed(args.seed)

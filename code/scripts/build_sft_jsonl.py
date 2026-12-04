@@ -173,18 +173,19 @@ def main() -> int:
     for col in (args.condition_col, args.pert_col, args.pert_type_col):
         if col not in obs.columns:
             raise SystemExit(f"obs.{col} not found; pass the matching --*-col flag")
-    genes = [str(g).upper() for g in adata.var_names]
+    gene_col = "gene_symbol" if "gene_symbol" in adata.var.columns else None
+    raw_genes = adata.var[gene_col] if gene_col else adata.var_names
+    genes = [str(g).upper() for g in raw_genes]
     if len(set(genes)) != len(genes):
-        raise SystemExit("adata.var_names has duplicates after upper-casing")
-    gene_index = {g: i for i, g in enumerate(genes)}
+        raise SystemExit("adata gene names have duplicates after upper-casing")
 
     conds = obs[args.condition_col].astype(str).values
     ptypes = obs[args.pert_type_col].astype(str).str.lower().values
-    cells = obs[args.cell_line_col].astype(str).values if args.cell_line_col in obs.columns else np.array(["unknown"] * obs.n_obs)
+    cells = obs[args.cell_line_col].astype(str).values if args.cell_line_col in obs.columns else np.array(["unknown"] * obs.shape[0])
     control_labels = {s.strip().lower() for s in args.control_labels.split(",") if s.strip()}
     perts = obs[args.pert_col].astype(str).values
     is_ctrl = np.array(
-        [(ptypes[i] == "control") or (perts[i].strip().lower() in control_labels) for i in range(obs.n_obs)]
+        [(ptypes[i] == "control") or (perts[i].strip().lower() in control_labels) for i in range(obs.shape[0])]
     )
 
     unique_conds = [c for c in dict.fromkeys(conds) if c not in control_labels]

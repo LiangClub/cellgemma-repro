@@ -1,4 +1,4 @@
-# CellGemma 复现与微调工作区
+﻿# CellGemma 复现与微调工作区
 
 > 唯一入口文档。**目录结构、每层的职责、常用命令、命名与保留规则，都在这一份里**（原先的 `STRUCTURE.md` 已合并进来并删除）。
 > 目标模型：[`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b)（DeepMind，2026-12-01，7.73B，bf16）
@@ -96,7 +96,7 @@ projects/<project>/runs/<YYYYmmdd-HHMM>-<short-name>/
 | 段 | 用途 | 现有 |
 |---|---|---|
 | 00–09 | 项目主线（调研、测试方案、复现） | 00 01 02 09 10 13 14 |
-| 10–19 | 方法与生态（生态、微调、先验工作） | 15 16 17 18 |
+| 10–19 | 方法与生态（生态、微调、先验工作） | 15 16 17 18 19 |
 | 20–29 | 契约与适配（输入契约、decoder、产品适配） | 20 21 22 |
 | 30–39 | 规范与运维（本文件替代 30） | — |
 | `PREREGISTRATION.md` | 预注册（改动必须留痕 + sha256） | 有 |
@@ -168,3 +168,4 @@ docker exec cellgemma bash -lc 'cd /work && export USE_HUB_KERNELS=NO && <comman
 ## English summary
 
 A reproducible workspace for `google/cellgemma-e4b`: contract checks (tokenizer, length, decoder), throughput benchmarks, paper-protocol replication on Norman/K562, and a fine-tuning harness (decoder retraining + LoRA). Key finding: the model's signed gene lists carry real signal (sign accuracy 0.95) but the Stage-2 decoder cannot turn that into amplitude-level accuracy, and the list is not target-specific under a shuffled-target audit.
+

@@ -1,0 +1,53 @@
+{
+  "h5ad": "D:\\虚拟细胞\\runs\\_smoke\\toy.h5ad",
+  "out": "D:\\虚拟细胞\\repro-repo\\runs\\_smoke\\train.jsonl",
+  "n_rows": 2,
+  "splits": {
+    "train": 2
+  },
+  "mean_up": 1.0,
+  "mean_down": 2.0,
+  "skipped": [
+    {
+      "condition": "c2",
+      "reason": "target genes 1 < 2"
+    },
+    {
+      "condition": "c3",
+      "reason": "target genes 1 < 2"
+    },
+    {
+      "condition": "c4",
+      "reason": "target genes 1 < 2"
+    },
+    {
+      "condition": "c5",
+      "reason": "target genes 1 < 2"
+    },
+    {
+      "condition": "ctrl",
+      "reason": "target genes 0 < 2"
+    }
+  ],
+  "args": {
+    "h5ad": "..\\runs\\_smoke\\toy.h5ad",
+    "out": "runs\\_smoke\\train.jsonl",
+    "condition_col": "condition",
+    "pert_col": "perturbation",
+    "pert_type_col": "pert_type",
+    "cell_line_col": "cell_line",
+    "prompt_block_col": "prompt_block",
+    "control_labels": "control,DMSO,NT,unperturbed",
+    "k_source": 20,
+    "max_target": 10,
+    "min_target": 2,
+    "min_cells": 3,
+    "min_logfc": 0.25,
+    "padj": 0.05,
+    "val_frac": 0.1,
+    "test_frac": 0.1,
+    "holdout_cell_lines": "",
+    "seed": 42,
+    "limit": 0
+  }
+}

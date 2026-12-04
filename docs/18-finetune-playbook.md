@@ -125,7 +125,8 @@ def split_of(pert, val_frac=0.1, test_frac=0.1, salt="42"):
 
 def build(h5ad, out, k_source=700, max_target=300, min_cells=10):
     adata = ad.read_h5ad(h5ad, backed="r"); obs = adata.obs
-    genes = [str(g).upper() for g in adata.var_names]
+    raw = adata.var["gene_symbol"] if "gene_symbol" in adata.var.columns else adata.var_names
+    genes = [str(g).upper() for g in raw]
     conds = obs["condition"].astype(str).values
     perts = obs["perturbation"].astype(str).values
     cells = obs["cell_line"].astype(str).values
@@ -821,7 +822,7 @@ python code/scripts/train_lora.py \
   --out runs/lora-r16 --max-len 4096 \
   --lora-r 16 --lora-alpha 32 --lora-dropout 0.05 \
   --lr 1e-4 --epochs 5 --micro-batch 1 --grad-accum 16 \
-  --ple-cpu --eval-every 20 --patience 2
+  --ple-cpu --patience 2
 ```
 
 **预期**：我们 475 条件 ×1 epoch 的实测是 +0.016、峰值 14.0 GiB、90 min；5 epochs 约 7.5 h，能否过 +0.03 取决于数据而不是卡。不要因为“LoRA 只训了 0.5% 参数”就期待小数据奇迹。
@@ -900,14 +901,14 @@ print("multi-token genes", len(set(bad)))
 assert not bad and lens[-1] <= 4096, "fix k_source/max_target"
 PY
 
-# 3) 训练（先 5 步 dry-run 验证显存/标签，再正式跑）
+# 3) 训练（先 --max-steps 10 验证显存/标签，再正式跑）
 mkdir -p runs/lora-r16
 python code/scripts/train_lora.py \
   --model /work/weights --data runs/sft/train.jsonl \
   --out runs/lora-r16 --max-len 4096 \
   --lora-r 16 --lora-alpha 32 --lora-dropout 0.05 \
   --lr 1e-4 --epochs 5 --micro-batch 1 --grad-accum 16 \
-  --ple-cpu --eval-every 20 --patience 2 \
+  --ple-cpu --patience 2 \
   2>&1 | tee runs/lora-r16/train.log
 
 # 4) 冒烟检查：日志里 loss 应从 ~12.5 降到 <12.0，peak < 20 GiB
@@ -953,7 +954,7 @@ docker exec -it cellgemma bash -lc '
 - [ ] `max_len` ≥ p95 长度；超长样本是 drop 而不是 truncate。
 - [ ] 训练/推理的 `k_source`、regime、turn 模板完全一致。
 - [ ] val 的 control 没有用 val 细胞算（泄漏检查）。
-- [ ] 先跑 5–10 step dry-run，确认 peak <20 GiB，再开正式任务。
+- [ ] 先跑 `--max-steps 10`，确认 peak <20 GiB、loss 从 ~12.5 开始下降，再开正式任务。
 - [ ] 训练日志、`run_config.json`、`train_log.json` 与 adapter 同目录保存（项目交付要求）。
 
 ## 附录 B · 文件与证据索引
