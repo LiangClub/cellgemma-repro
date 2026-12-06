@@ -199,8 +199,9 @@ def cmd_efficacy(args):
     df = feat.merge(lab[["patient", "y"]], on="patient", how="inner")
     if df.empty:
         raise SystemExit("no overlapping patients between features and labels")
-    df["y"] = (df["y"].astype(str).str.lower()
-               .isin(["1", "true", "yes", "r", "responder", "有效", "cr", "pr"])).astype(int)
+    df["y"] = (df["y"].astype(str).str.lower().str.strip()
+               .isin(["1", "true", "yes", "r", "responder", "有效", "cr", "pr",
+                      "pcr", "mpr", "pathologic complete response"])).astype(int)
     print(f"patients: {df.patient.nunique()}, positive: {df.y.sum()}/{len(df)}")
 
     cols = [c for c in args.feature_cols.split(",") if c]

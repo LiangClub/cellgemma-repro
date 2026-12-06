@@ -50,6 +50,13 @@ def inverse_shift(delta_hat: np.ndarray, x_base: np.ndarray, eps: float = EPS) -
     return np.where(d > 0, raw_pos, raw_neg)
 
 
+def conds_list(groups, pseudobulk):
+    """Map condition indices back to their names (used for patient-level splits)."""
+    z = np.load(pseudobulk, allow_pickle=True)
+    names = [str(c) for c in z["conds"]]
+    return [names[g].split("__")[0] for g in groups]
+
+
 def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
     z = np.load(pseudobulk, allow_pickle=True)
     genes = [str(g) for g in z["genes"]]
@@ -63,6 +70,10 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
     if float(np.max(x_ctrl)) > 30.0:
         raise SystemExit("x_ctrl looks like raw counts (max>30); rebuild pseudobulk in log1p space "
                          "so that x_ctrl and pert_pb share one scale")
+    paired = "pre_pb" in z.files
+    pre_pb = np.asarray(z["pre_pb"], float) if paired else None
+    if paired:
+        print(f"paired mode: {len(conds)} conditions with their own pre-treatment baseline")
 
     rows, targets, groups = [], [], []
     used = 0
@@ -70,9 +81,13 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
         files = sorted(glob.glob(os.path.join(outputs, f"gen_{cond}_s*.txt")))
         if not files:
             continue
-        loo = np.delete(deltas, ci, 0).mean(0) if prior_mode == "cellline" else deltas.mean(0)
-        x_base = np.clip(loo, 0, None)
-        true_delta = deltas[ci]
+        if paired:
+            x_base = np.clip(pre_pb[ci].mean(0), 0, None)
+            true_delta = pert_pb[ci].mean(0) - x_base
+        else:
+            loo = np.delete(deltas, ci, 0).mean(0) if prior_mode == "cellline" else deltas.mean(0)
+            x_base = np.clip(loo, 0, None)
+            true_delta = deltas[ci]
         target_delta = true_delta - x_base
         target_delta = np.maximum(target_delta, -x_base)  # y >= 0
 
@@ -124,8 +139,9 @@ def main() -> int:
     ap.add_argument("--init", default="", help="warm start from an existing decoder dir")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--val-frac", type=float, default=0.15)
-    ap.add_argument("--split-by", default="condition", choices=["condition", "row"],
-                    help="'condition' keeps one generated list entirely in train or val (no leakage)")
+    ap.add_argument("--split-by", default="condition", choices=["condition", "row", "patient"],
+                    help="'condition' keeps one generated list entirely in train or val; "
+                         "'patient' holds out whole patients (conds like 'P01|Tcell')")
     args = ap.parse_args()
 
     import torch
@@ -139,7 +155,16 @@ def main() -> int:
         raise SystemExit("too few rows - need more generated lists before training a decoder")
 
     rng = np.random.default_rng(args.seed)
-    if args.split_by == "condition":
+    if args.split_by == "patient":
+        codes = np.array(conds_list(groups, args.pseudobulk))
+        uniq = np.unique(codes)
+        n_val_p = max(1, int(round(len(uniq) * args.val_frac)))
+        val_p = set(rng.choice(uniq, size=n_val_p, replace=False).tolist())
+        mask = np.array([c in val_p for c in codes])
+        val, train = np.where(mask)[0], np.where(~mask)[0]
+        print(f"split by patient: {len(val_p)}/{len(uniq)} patients held out, "
+              f"train rows={len(train)} val rows={len(val)}")
+    elif args.split_by == "condition":
         uniq = np.unique(groups)
         n_val_cond = max(1, int(round(len(uniq) * args.val_frac)))
         val_conds = set(rng.choice(uniq, size=n_val_cond, replace=False).tolist())
