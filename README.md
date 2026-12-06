@@ -205,4 +205,8 @@ A reproducible workspace for `google/cellgemma-e4b`: contract checks (tokenizer,
 | 疗效预测：生成列表统计 | ≤0.48 |
 | **疗效预测：治疗前表达签名 + logreg** | **AUROC 0.692**（cytolytic/proliferation 单变量 0.77） |
 
-结论：CellGemma 在本队列不提供疗效信号；有信号的是治疗前微环境表达。详见 docs/27-cohort-results.md，图 docs/figures/fig_cohort_efficacy.png。
+结论：CellGemma 在本队列不提供疗效信号；有信号的是治疗前微环境表达。
+
+**可部署基线**（docs/28-efficacy-baseline.md）：14 组签名 + 5 个分区占比 → logreg，10 次重复×4 折病人级 CV **AUROC 0.692 ± 0.082**，bootstrap 95% CI [0.40, 1.00]，Brier 0.189。任何新方法都要先超过它。
+
+详见 docs/27-cohort-results.md，图 docs/figures/fig_cohort_efficacy.png。
