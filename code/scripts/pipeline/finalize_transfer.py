@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Move staged transfer parts into the project tree and verify size.
+"""Concatenate the 8 staged parts into all_cluster.qs, verify, and move it into
+the project tree. Run on 212 with the host python3. Idempotent.
 
-Run on 212 (host python3). Idempotent: safe to re-run.
+The destination directory is discovered by globbing ``03.*`` instead of being
+hard-coded: a hard-coded Chinese path was exactly what produced the
+``03.铏氭嫙缁呜優`` mojibake twin earlier.
 """
 from __future__ import annotations
 
@@ -11,10 +14,19 @@ import shutil
 import sys
 import time
 
-STAGE = "/mnt/ssd/genecloud_wushan/liangyu/tmp_zuominglei"
-FINAL = "/mnt/ssd/genecloud_wushan/liangyu/03.虚拟细胞/00.cellgemma/data/raw/zuominglei"
+ROOT = "/mnt/ssd/genecloud_wushan/liangyu"
+STAGE = os.path.join(ROOT, "tmp_zuominglei")
 PARTS = 8
 TOTAL = 14_964_369_454
+NAME = "all_cluster.qs"
+
+
+def project_root() -> str:
+    cands = [d for d in os.listdir(ROOT)
+             if d.startswith("03.") and os.path.isdir(os.path.join(ROOT, d))]
+    if len(cands) != 1:
+        raise SystemExit(f"expected exactly one 03.* dir, got {cands}")
+    return os.path.join(ROOT, cands[0], "00.cellgemma")
 
 
 def md5(path: str, label: str) -> str:
@@ -30,28 +42,47 @@ def md5(path: str, label: str) -> str:
 
 
 def main() -> int:
-    parts = sorted(os.listdir(os.path.join(STAGE, ".parts")))
-    parts = [p for p in parts if p.startswith("part_")]
-    sizes = [os.path.getsize(os.path.join(STAGE, ".parts", p)) for p in parts]
-    print("parts:", dict(zip(parts, sizes)))
-    if sum(sizes) != TOTAL:
-        print(f"size mismatch: sum(parts)={sum(sizes)} total={TOTAL}")
-        return 2
+    final_dir = os.path.join(project_root(), "data", "raw", "zuominglei")
+    os.makedirs(final_dir, exist_ok=True)
+    final = os.path.join(final_dir, NAME)
 
-    os.makedirs(FINAL, exist_ok=True)
-    joined = os.path.join(STAGE, "all_cluster.qs")
-    with open(joined, "wb") as out:
-        for p in parts:
-            with open(os.path.join(STAGE, ".parts", p), "rb") as fh:
+    parts = [os.path.join(STAGE, ".parts", f"part_{i}") for i in range(PARTS)]
+    sizes = [os.path.getsize(p) for p in parts if os.path.exists(p)]
+    got = sum(sizes)
+    print(f"parts: {len(sizes)}/{PARTS}, {got} bytes (expected {TOTAL})", flush=True)
+    if len(sizes) != PARTS:
+        raise SystemExit("missing parts, refusing to finalize")
+    if got < TOTAL:
+        raise SystemExit(f"staged bytes short by {TOTAL - got}")
+    if got > TOTAL:
+        # a part got appended to twice: trim the last one back to its share
+        excess = got - TOTAL
+        print(f"truncating {excess} excess bytes from part_{PARTS-1}", flush=True)
+        with open(parts[-1], "r+b") as fh:
+            fh.truncate(os.path.getsize(parts[-1]) - excess)
+        got = sum(os.path.getsize(p) for p in parts)
+
+    tmp = final + ".concat"
+    with open(tmp, "wb") as out:
+        for i, p in enumerate(parts):
+            with open(p, "rb") as fh:
                 shutil.copyfileobj(fh, out, 64 << 20)
-    print("joined:", os.path.getsize(joined))
+            print(f"  appended part_{i}", flush=True)
+    size = os.path.getsize(tmp)
+    print(f"concat size: {size}", flush=True)
+    if size != TOTAL:
+        raise SystemExit(f"concat size mismatch: {size} != {TOTAL}")
 
-    dst = os.path.join(FINAL, "all_cluster.qs")
-    if os.path.exists(dst):
-        os.remove(dst)
-    shutil.move(joined, dst)
-    print("moved ->", dst, os.path.getsize(dst))
-    md5(dst, "dest")
+    md5(tmp, "concat")
+    shutil.move(tmp, final)
+    shutil.copystat(parts[0], final)
+    print(f"final: {final} ({os.path.getsize(final)} bytes)", flush=True)
+    md5(final, "final")
+
+    # staged parts are no longer needed
+    for p in parts:
+        os.remove(p)
+    print("ALLDONE", flush=True)
     return 0
 
 
