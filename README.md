@@ -165,6 +165,30 @@ docker exec cellgemma bash -lc 'cd /work && export USE_HUB_KERNELS=NO && <comman
 
 ---
 
+## 九、队列项目：zuominglei 图谱（疗效预测 + 微调）
+
+自有单细胞图谱（ll_cluster.qs，含 Anno/celltype/Group/PEffect2/P_num，用药「化疗 + 替雷利珠单抗」）
+走独立管线，脚本在 code/scripts/pipeline/，设计与命令见 [docs/26-cohort-pipeline.md](docs/26-cohort-pipeline.md)：
+
+`
+all_cluster.qs
+  ├─ qs_inspect.R    结构 / 列基数 / 交叉表（scop 镜像，R 4.5.2 + qs + Seurat）
+  ├─ qs_export.R     pseudobulk（patient x Group x celltype）+ 配对 delta，--auto-pair 认前后
+  ├─ cohort.py build         -> PerturbationDataset .npz
+  ├─ cohort.py gen           -> CellGemma 生成 +GENE/-GENE 列表（cellline regime）
+  ├─ cohort.py features      -> 多 decoder 解码 + 响应签名打分（9 组）
+  ├─ cohort.py efficacy      -> StratifiedGroupKFold(按病人) + 逻辑回归 AUROC
+  └─ figures/make_cohort_figures.py -> AUROC / 签名热图 / 模型-先验一致性 / 微调前后 NR
+`
+
+微调遵循「先证伪」：配对病人少于 10 例时**只训 decoder**（2,619 个参数），按病人留一；
+LoRA 仅在样本足够且第 0 步闸门（
+_real - r_shuffled >= +0.05）通过后才启用。
+
+复现图表（论文协议，212 上生成）：docs/figures/fig2_benchmark.{png,pdf}、
+docs/figures/fig3_scatter.{png,pdf}；队列图表由 make_cohort_figures.py 产出到
+projects/drug-response/figures/。
+
 ## English summary
 
 A reproducible workspace for `google/cellgemma-e4b`: contract checks (tokenizer, length, decoder), throughput benchmarks, paper-protocol replication on Norman/K562, and a fine-tuning harness (decoder retraining + LoRA). Key finding: the model's signed gene lists carry real signal (sign accuracy 0.95) but the Stage-2 decoder cannot turn that into amplitude-level accuracy, and the list is not target-specific under a shuffled-target audit.
