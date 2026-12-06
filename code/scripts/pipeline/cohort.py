@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python
+#!/usr/bin/env python
 """Cohort pipeline: build dataset -> generate -> features -> efficacy / fine-tune.
 
 Subcommands
@@ -101,7 +101,7 @@ def cmd_gen(args):
             prior_vec = np.array([prior.get(g.upper(), 0.0) for g in genes], dtype=np.float32)
         p = build_prompt(_drug_text(args), genes, expr, prior_expr=prior_vec,
                          regime=args.regime, k_source=args.k_source)
-        prompts.append(wrap_turns(p))
+        prompts.append(p)
         keys.append(label)
         (out / "prompts" / (label.replace("|", "__") + ".txt")).write_text(p)
 
@@ -109,8 +109,10 @@ def cmd_gen(args):
     gens = generate_batch(tok, model, prompts, n_samples=args.samples,
                           max_new_tokens=args.max_new_tokens, seed=args.seed,
                           batch_size=args.batch_size)
-    for k, samples in zip(keys, gens):
-        for j, s in enumerate(samples):
+    n = args.samples
+    for ki, k in enumerate(keys):
+        for j in range(n):
+            s = gens[ki * n + j]
             (out / f"gen_{k.replace('|', '__')}_s{j}.txt").write_text(s)
     (out / "keys.json").write_text(json.dumps(keys, ensure_ascii=False, indent=1))
     print(f"generated {len(keys)} x {args.samples} -> {out}")
