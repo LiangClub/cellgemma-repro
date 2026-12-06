@@ -59,8 +59,12 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
     conds = [str(c) for c in z["conds"]]
     pert_pb = np.asarray(z["pert_pb"], float)
     deltas = pert_pb.mean(1) - x_ctrl
+    # both arrays must live in the same (log1p) space; raw counts would blow past this
+    if float(np.max(x_ctrl)) > 30.0:
+        raise SystemExit("x_ctrl looks like raw counts (max>30); rebuild pseudobulk in log1p space "
+                         "so that x_ctrl and pert_pb share one scale")
 
-    rows, targets = [], []
+    rows, targets, groups = [], [], []
     used = 0
     for ci, cond in enumerate(conds):
         files = sorted(glob.glob(os.path.join(outputs, f"gen_{cond}_s*.txt")))
@@ -91,7 +95,7 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
                     rank = seen_down
                 feat = np.zeros(13, dtype=np.float32)
                 feat[0] = 1.0 if sign > 0 else 0.0
-                feat[1] = float(rank)
+                feat[1] = float(rank) - 1.0  # decoder.encode expects 1-based, subtracts 1
                 feat[2] = float(n_up)
                 feat[3] = float(n_down)
                 if 0 <= task_index < 8:
@@ -99,8 +103,10 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
                 feat[12] = float(x_base[gi])
                 rows.append(feat)
                 targets.append(float(inverse_shift(target_delta[gi], max(x_base[gi], 0.0))))
+                groups.append(ci)
             used += 1
-    return np.asarray(rows, np.float32), np.asarray(targets, np.float32), used
+    return (np.asarray(rows, np.float32), np.asarray(targets, np.float32), used,
+            np.asarray(groups, np.int64))
 
 
 def main() -> int:
@@ -118,20 +124,33 @@ def main() -> int:
     ap.add_argument("--init", default="", help="warm start from an existing decoder dir")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--val-frac", type=float, default=0.15)
+    ap.add_argument("--split-by", default="condition", choices=["condition", "row"],
+                    help="'condition' keeps one generated list entirely in train or val (no leakage)")
     args = ap.parse_args()
 
     import torch
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
-    X, y, n_lists = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior)
+    X, y, n_lists, groups = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior)
+    assert X.shape[1] == 13, f"expected 13 features, got {X.shape[1]}"
     print(f"rows={X.shape[0]} from {n_lists} lists, target mean={y.mean():.4f} std={y.std():.4f}")
     if X.shape[0] < 1000:
         raise SystemExit("too few rows - need more generated lists before training a decoder")
 
-    n_val = int(len(X) * args.val_frac)
-    perm = np.random.permutation(len(X))
-    val, train = perm[:n_val], perm[n_val:]
+    rng = np.random.default_rng(args.seed)
+    if args.split_by == "condition":
+        uniq = np.unique(groups)
+        n_val_cond = max(1, int(round(len(uniq) * args.val_frac)))
+        val_conds = set(rng.choice(uniq, size=n_val_cond, replace=False).tolist())
+        mask = np.array([g in val_conds for g in groups])
+        val, train = np.where(mask)[0], np.where(~mask)[0]
+        print(f"split by condition: {len(val_conds)}/{len(uniq)} conditions held out, "
+              f"train rows={len(train)} val rows={len(val)}")
+    else:
+        n_val = int(len(X) * args.val_frac)
+        perm = rng.permutation(len(X))
+        val, train = perm[:n_val], perm[n_val:]
 
     widths = [int(h) for h in args.hidden.split(",")]
     layers: list = [torch.nn.BatchNorm1d(13), torch.nn.BatchNorm1d(13)]
@@ -178,7 +197,9 @@ def main() -> int:
     os.makedirs(args.out, exist_ok=True)
     sd = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in model.state_dict().items()}
     write_safetensors_f32(os.path.join(args.out, "model.safetensors"), sd)
-    json.dump({"input_dim": 12, "hidden_dims": widths},
+    json.dump({"input_dim": 13, "hidden_dims": widths,
+               "feature_layout": "sign,rank0,n_up,n_down,task0..7,x_base",
+               "note": "input_dim is 13 including x_base; upstream config files may say 12"},
               open(os.path.join(args.out, "config.json"), "w"), indent=2)
 
     model.eval()

@@ -1,0 +1,13 @@
+{
+  "_comment": "Canonical response / immune signatures used to score predicted perturbation deltas. Up genes are expected to go up in responders unless indicated.",
+  "ifng_18": ["IDO1", "CXCL10", "CXCL9", "HLA-DRA", "STAT1", "IFNG", "CCL5", "CXCR6", "TIGIT", "CD274", "PDCD1LG2", "LAG3", "CD8A", "CMKLR1", "NKG7", "PSMB10", "HLA-E", "CD276"],
+  "cytolytic": ["GZMA", "PRF1", "GZMB", "GNLY", "NKG7"],
+  "exhaustion": ["PDCD1", "CTLA4", "LAG3", "HAVCR2", "TIGIT", "TOX", "CXCL13"],
+  "antigen_presentation": ["HLA-A", "HLA-B", "HLA-C", "B2M", "TAP1", "TAP2", "PSMB8", "PSMB9"],
+  "t_cell_inflamed": ["CXCL9", "CXCL10", "CXCL11", "CCL5", "CD8A", "GZMA", "GZMB", "PRF1", "IFNG"],
+  "tgfb_exclusion": ["TGFB1", "TGFBR1", "TGFBR2", "COL1A1", "COL1A2", "FAP", "ACTA2", "VIM"],
+  "proliferation": ["MKI67", "TOP2A", "CCNB1", "CDK1", "BUB1", "AURKA"],
+  "chemotherapy_damage": ["TP53", "CDKN1A", "BAX", "MDM2", "GADD45A", "RRM2B", "BBC3"],
+  "apoptosis": ["BAX", "BAK1", "CASP3", "CASP8", "CASP9", "BID", "PMAIP1"],
+  "emt": ["CDH2", "VIM", "FN1", "SNAI1", "SNAI2", "TWIST1", "ZEB1"]
+}
