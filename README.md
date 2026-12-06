@@ -193,5 +193,16 @@ projects/drug-response/figures/。
 
 A reproducible workspace for `google/cellgemma-e4b`: contract checks (tokenizer, length, decoder), throughput benchmarks, paper-protocol replication on Norman/K562, and a fine-tuning harness (decoder retraining + LoRA). Key finding: the model's signed gene lists carry real signal (sign accuracy 0.95) but the Stage-2 decoder cannot turn that into amplitude-level accuracy, and the list is not target-specific under a shuffled-target audit.
 
+## 十一、zuominglei 队列结果（2026-12-06）
 
+数据：42 病人 / 88 样本 / 502,208 细胞；有疗效标签且前后配对 17 人（13 MPR / 4 non-MPR）。
 
+| 任务 | 结果 |
+|---|---|
+| 现成 decoder 预测治疗前后变化 | r_model −0.01 ~ −0.03（先验 0.04–0.10）；符号 ~0.58 |
+| 微调 decoder（病人留出 4 人） | r_model −0.021，无增益 |
+| 疗效预测：13 个 decoder 特征 | AUROC 0.534 |
+| 疗效预测：生成列表统计 | ≤0.48 |
+| **疗效预测：治疗前表达签名 + logreg** | **AUROC 0.692**（cytolytic/proliferation 单变量 0.77） |
+
+结论：CellGemma 在本队列不提供疗效信号；有信号的是治疗前微环境表达。详见 docs/27-cohort-results.md，图 docs/figures/fig_cohort_efficacy.png。

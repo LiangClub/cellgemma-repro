@@ -62,16 +62,16 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
     genes = [str(g) for g in z["genes"]]
     index = {g: i for i, g in enumerate(genes)}
     x_ctrl = np.asarray(z["x_ctrl"], float)
-    ctrl_pb = np.asarray(z["ctrl_pb"], float)
     conds = [str(c) for c in z["conds"]]
     pert_pb = np.asarray(z["pert_pb"], float)
+    paired = "pre_pb" in z.files
+    pre_pb = np.asarray(z["pre_pb"], float) if paired else None
+    ctrl_pb = np.asarray(z["ctrl_pb"], float) if "ctrl_pb" in z.files else None
     deltas = pert_pb.mean(1) - x_ctrl
     # both arrays must live in the same (log1p) space; raw counts would blow past this
     if float(np.max(x_ctrl)) > 30.0:
         raise SystemExit("x_ctrl looks like raw counts (max>30); rebuild pseudobulk in log1p space "
                          "so that x_ctrl and pert_pb share one scale")
-    paired = "pre_pb" in z.files
-    pre_pb = np.asarray(z["pre_pb"], float) if paired else None
     if paired:
         print(f"paired mode: {len(conds)} conditions with their own pre-treatment baseline")
 
@@ -162,6 +162,7 @@ def main() -> int:
         val_p = set(rng.choice(uniq, size=n_val_p, replace=False).tolist())
         mask = np.array([c in val_p for c in codes])
         val, train = np.where(mask)[0], np.where(~mask)[0]
+        val_patients = sorted(val_p)
         print(f"split by patient: {len(val_p)}/{len(uniq)} patients held out, "
               f"train rows={len(train)} val rows={len(val)}")
     elif args.split_by == "condition":
@@ -234,7 +235,8 @@ def main() -> int:
     r = float(np.corrcoef(pred_val, y[val])[0, 1]) if pred_val.std() > 0 else 0.0
     print(f"val rmse={rmse:.5f} r={r:.3f} (raw target space)")
     json.dump(dict(rows=int(X.shape[0]), lists=n_lists, val_rmse=rmse, val_r=r,
-                   epochs=args.epochs, task_index=args.task_index, prior=args.prior),
+                   epochs=args.epochs, task_index=args.task_index, prior=args.prior,
+                   val_patients=sorted(val_p) if args.split_by == "patient" else []),
               open(os.path.join(args.out, "train_summary.json"), "w"), indent=2)
     print(f"saved decoder to {args.out}")
     return 0

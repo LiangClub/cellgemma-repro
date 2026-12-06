@@ -45,6 +45,7 @@ def main() -> int:
     ap.add_argument("--finetuned", default="")
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--top-k", type=int, default=500)
+    ap.add_argument("--patients", default="", help="comma list; restrict to these patients")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -52,8 +53,14 @@ def main() -> int:
     genes = [str(g) for g in z["genes"]]
     g2i = {g.upper(): i for i, g in enumerate(genes)}
     conds = [str(c) for c in z["conds"]]
-    pre = np.asarray(z["pre_pb"])[:, 0, :]
-    post = np.asarray(z["pert_pb"])[:, 0, :]
+    keep_patients = set(p.strip() for p in args.patients.split(",") if p.strip())
+    if keep_patients:
+        keep_idx = [i for i, c in enumerate(conds) if c.split("__")[0] in keep_patients]
+    else:
+        keep_idx = list(range(len(conds)))
+    conds = [conds[i] for i in keep_idx]
+    pre = np.asarray(z["pre_pb"])[keep_idx, 0, :]
+    post = np.asarray(z["pert_pb"])[keep_idx, 0, :]
     true_delta = post - pre
 
     specs = []
