@@ -29,8 +29,10 @@ layer        <- getarg("--layer", "counts")
 min_cells    <- as.integer(getarg("--min-cells", "20"))
 target_depth <- as.numeric(getarg("--target-depth", "0"))
 cells_per_grp<- as.integer(getarg("--cells-per-group", "0"))
+auto_pair    <- "--auto-pair" %in% args
 
 if (is.null(qs_path) || is.null(patient_col)) stop("--qs and --patient-col are required")
+
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 log_con <- file(file.path(out_dir, "export.log"), open = "wt")
 logmsg <- function(...) {
@@ -41,6 +43,19 @@ logmsg <- function(...) {
 logmsg("reading ", qs_path)
 obj <- qs::qread(qs_path)
 if (!inherits(obj, "Seurat")) stop("object is not a Seurat object")
+if (auto_pair) {
+  vals <- unique(as.character(obj@meta.data[[group_col]]))
+  vals <- vals[!is.na(vals)]
+  pick <- function(pat) vals[grepl(pat, vals, ignore.case = TRUE)]
+  pre_hit <- pick("^pre|治疗前|用药前|基线|before|^0$")
+  post_hit <- pick("^post|治疗后|用药后|after|^1$")
+  if (length(pre_hit) == 1 && length(post_hit) == 1) {
+    pre_label <- pre_hit; post_label <- post_hit
+  } else {
+    stop("--auto-pair 无法唯一判定前后，实际取值: ", paste(vals, collapse = " | "))
+  }
+  message("auto-pair: pre=", pre_label, " post=", post_label)
+}
 meta <- obj@meta.data
 
 for (cn in c(patient_col, group_col, celltype_col)) {
