@@ -1,0 +1,27 @@
+﻿== robert-mcdermott/cellgemma-mlx :: .gitignore, LICENSE, README.md, docs, examples, notebooks.sh, notebooks, pyproject.toml, requirements, scripts, service, setup.sh, src, start.sh, stop.sh, tests
+== ghchinoy/cellgemma :: .beads, .gitignore, AGENTS.md, README.md, docs, examples, notebooks, scripts, skills
+== chrispatil/cellgemma-mlx-tuned :: .gitignore, CREDITS.md, LICENSE, README.md, benchmarks, cellgemma_mlx, docs, examples, pyproject.toml, tests
+== ZhaojieC/cellgemma-bench :: .gitignore, CITATION.cff, LICENSE, README.md, benchmark, cgread, data, reproduce.py, requirements.txt, results, tests, tools
+== dsugurtuna/cellgemma-chemistry-bench :: .gitignore, LICENSE, README.md, data, figures, notebooks, results, scripts
+== alex00010/cellgemma-measured :: .gitattributes, .gitignore, .zenodo.json, CONCLUSIONS.md, HISTORY.md, IDEA-abstention.md, LICENSE, LICENSES.md, OPEN-QUESTIONS.md, README.md, RESEARCH-LINE.md, cellgemma-abstain, data_viaB, emb_genes.json, findings, notebooks, preregistrations, results, scripts, third_party_data
+== cwlachap/cellgemma-ranking-ood :: .gitignore, LICENSE, LICENSE-CC-BY, README.md, a6_panel, bicr6, dok_convention_audit, dok_fix, dok_readiness, fullprec_control, hf_transformers_check, hf_transformers_check_a13, oral_identity_test, paper, prefix_salvage, reproduction_check, ribo_depletion_test, sw900_tahoe_baseline, tissue_culture_transform, two_arm
+== subho004/cellgemma-teardown :: .aider.conf.yml, .amazonq, .augment, .claude, .clinerules, .continue, .cursor, .dockerignore, .env.sample, .github, .gitignore, .junie, .kiro, .pre-commit-config.yaml, .python-version, .roo, .rules, .trae, .vscode, .windsurf, AGENTS.md, CLAUDE.md, Dockerfile, GEMINI.md, README.md, app, audit, docker-compose.yml, docs, main.py, mypy.ini, pyproject.toml, pytest.ini, scripts, tests, utils, uv.lock
+== Obed-Ababio/calibrated-virtual-cell :: .gitignore, LICENSE, README.md, benchmarks, docs, paper, requirements.txt, results, scripts, src, tests
+== phamlam25/CellGemma-OOD-Audit :: .gitignore, README.md, README_REPRODUCIBILITY.md, doc, notebooks, requirements.txt, results, src
+== jonugos/flash-cellgemma :: .gitignore, CITATION.cff, LICENSE, README.md, assets, figures, manuscript, pyproject.toml, results, scripts, shared, src, submissions
+== LEEGIYEONG/CellGemma-StressTest :: .gitattributes, .github, .gitignore, LICENSE, README.md, docs, notebooks, pyproject.toml, results, scripts, src, tests
+== samctensen/cellgemma-kit :: .gitattributes, .gitignore, LICENSE, README.md, docs, pyproject.toml, scripts, src, tests
+== LEEGIYEONG/anndata-cellgemma :: .github, .gitignore, LICENSE, README.md, assets, examples, pyproject.toml, scripts, src, tests
+== DeshengKong/cellgemma-glioma-bridge :: .gitignore, CITATION.cff, LICENSE, README.md, figures, manuscript, requirements.txt, results, scripts, tests
+== CRISPR-Fun/cellgemma-serve :: .dockerignore, .github, .gitignore, Dockerfile.serve, LICENSE, README.md, WORKLOG.md, docker-compose.yml, docs, e2e, examples, model_server, pyproject.toml, requirements, scripts, service, src, start-script.sh, tests, uv.lock
+== animesh/cellGemmaEval :: .gitignore, 01_zub2015_rpmi8226_melphalan, 02_iveland2025_a549_pemetrexed_entinostat, 03_yang2026_cvid_monocytes_tcells, LICENSE, README.md, environment, figures
+== TheMemeticist/cellgemma-open-repurposing :: LICENSE, README.md, data, docs, figures, scripts
+== Fazmin/cellgemma-workbench :: .gitattributes, .github, .gitignore, .vscode, CONTRIBUTING.md, LICENSE, NOTICE, README.md, docs, package.json, pnpm-lock.yaml, scripts, src-tauri, src, static, svelte.config.js, tsconfig.json, vite.config.js
+== ayushgml/cellscreen :: .agents, .claude, .github, .gitignore, AGENTS.md, CHANGELOG.md, CLAUDE.md, LICENSE, NOTICE, README.md, assets, docs, examples, pyproject.toml, scripts, src, tests, uv.lock
+== nminusonee/cellgemma-diagnostics :: .github, .gitignore, DIAGNOSTICS_REPORT.md, LICENSE.md, README.md, data, docs, figures, pyproject.toml, results, scripts, src, tests
+== antoine-olivier/ai-safety-cellgemma-xray :: .gitignore, CITATION.cff, LICENSE, README.md, cellgemma_full_a100.ipynb, docs, pyproject.toml, scripts, src, tests
+== mendi80/als-apilimod-analysis :: .gitignore, README.md, analysis, cellgemma_server
+== Dhinakarg/cellgemma-pbmc-native-k200 :: .gitignore, LICENSE, README.md, notebooks, requirements.txt, results, scripts
+== pasamsairam25-beep/cellgemma-hfpef-pilot :: LICENSE, README.md, cellgemma_hfpef_pilot.ipynb
+== Mateooo93/NeuroCellGemma-Finetune :: .gitignore, AGENTS.md, README.md, prep
+== SlipstreamAI/uncrackedcures-open :: .github, .gitignore, CODE_OF_CONDUCT.md, CONTRIBUTING.md, LICENSE, README.md, SECURITY.md, assets, local-agent, verifier
