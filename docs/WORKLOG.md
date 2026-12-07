@@ -45,3 +45,31 @@
   3. `datasets/atlas-zuominglei/{pseudobulk_anno,pseudobulk_rep,rep_npz,features.csv,labels.csv}` 未归位 → 依次移入 `pseudobulk/{anno,replicate}`、`replicate_npz/`、`qc/`。
 - 旧路径全部可用：`data/curated/zuominglei/pairs/cohort_pairs_v2.npz` True、`pseudobulk/celltype` True、`data/raw/zuominglei/all_cluster.qs` True。
 - 遗留：`datasets/atlas-zuominglei/sft/` 为空 —— 12-07 的 `zuominglei_sft_v2.jsonl` 只存在于当时的容器临时路径，未落盘到项目树（`build_sft_v2.py` 也不在仓库里）；需重建（用 `build_sft_jsonl.py` 的 zuominglei 版本）。已列入待办。
+
+### 22:05 单调 decoder 在我们队列上的复测（E-N4）
+- 脚本 `tools/_mono_eval.py`（临时），数据 `pairs/cohort_pairs_v2.npz` + `pairs/gen_cellline_queue`（79 条件），decoder `decoders_local/zuominglei/cellline_ho`，task 7、scope sign。
+- 结果（全基因 / |true|≥0.05 掩码 / 命中符号率）：
+
+  | 变体 | r_all | r_deg | sign |
+  |---|---:|---:|---:|
+  | raw | 0.041 | 0.057 | 0.540 |
+  | sign_floor=zero | **0.061** | **0.070** | 0.118 |
+  | sign_floor=flip | 0.020 | 0.030 | 0.479 |
+  | monotone only（none） | 0.037 | 0.053 | 0.540 |
+
+- 结论：Norman 上 `sign_floor_flip` 能把 r 从 −0.148 拉到 +0.327，但在我们队列上只值 +0.013；`zero` 的符号率掉到 0.118 是因为置 0 的基因按「符号不等」计入（口径问题，不是变差）。
+- 根因仍是 `cellline_ho` 幅值塌缩：P01__Bcell δ̂ std **0.0047** vs 真实 0.085（≈18× 偏小），P11__Stromal 0.0039 vs 0.113。
+
+### 22:08 全局缩放扫描（E-N5）
+- `pred = prior + s·δ̂`，留出病人 P12/P13/P16，DEG 掩码 Pearson：
+  - pure prior 0.296；s=1 **0.298**；s=2 0.293；s=4 0.273；s=8 0.230；s=16 0.184；s=32 0.148。
+- 结论：δ̂ 方向基本正确但幅值无用，**加进来只值 +0.002**；单纯放大反而变差 → 不是「尺度」问题，是「信息量」问题。
+
+### 22:10 重跑生成（GPU 不再空转）
+- `gen_pairs_prior.py --prior queue --samples 3 --batch 2`，输出 `pairs/gen_cellline_m3`；22:03 已有 5/237 文件，ETA 约 3 h（batch 2 下 ~45 s/文件）。
+- 首次两次失败已记录：`--prior cellline` 缺 `mean_delta_global.json`；旧进程占 22.7 GB 导致 OOM → `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` + `--batch 2`。
+
+### 22:10 下一步
+1. 重训 `cellline_ho`：去掉 `--cap 150/--min-delta 0.05`，`--updates 200/1000`、`--lr 1e-3/1e-4` 四格对照，先修幅值（目标 δ̂ std ≈ 0.05–0.1）。
+2. 生成完成后用新 decoder + `prior + α·δ̂` 重评，α 在训练折上拟合、留出病人只评。
+3. 把 E-N4/E-N5 写进 `docs/61`。
