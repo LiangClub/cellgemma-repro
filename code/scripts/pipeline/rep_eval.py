@@ -35,6 +35,8 @@ def main() -> int:
     ap.add_argument("--decoder", required=True)
     ap.add_argument("--val-patients", default="", help="comma list; default = all")
     ap.add_argument("--task-index", type=int, default=7)
+    ap.add_argument("--x-base", default="prior", choices=["prior", "control"],
+                    help="prior = paper residual mode (x_ctrl + Delta-bar); control = standard mode")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -63,13 +65,12 @@ def main() -> int:
         items, _ = parse_gene_list(open(files[0], encoding="utf-8").read())
         if not items:
             continue
-        res = dec.reconstruct(items, index, pre[i], task_index=args.task_index,
-                              rank_scope="sign", sign_clamp=True)
-        delta = np.asarray(res["delta"], dtype=float)
-        # drug-blind prior: mean delta of other patients with the same celltype
         others = (ctype == ctype[i]) & (pat != pat[i])
         prior = true[others].mean(0) if others.any() else np.zeros_like(true[i])
-
+        x_base = np.clip(pre[i] + prior, 0, None) if args.x_base == "prior" else pre[i]
+        res = dec.reconstruct(items, index, x_base, task_index=args.task_index,
+                              rank_scope="sign", sign_clamp=True)
+        delta = np.asarray(res["delta"], dtype=float)
         # genes the model actually listed (decoder emits 0 elsewhere)
         listed = np.array([index[g] for _s, g in items if g in index])
         if len(listed) < 10:

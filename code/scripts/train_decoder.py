@@ -57,7 +57,8 @@ def conds_list(groups, pseudobulk):
     return [names[g].split("__")[0] for g in groups]
 
 
-def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
+def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
+               x_base_mode: str = "prior"):
     z = np.load(pseudobulk, allow_pickle=True)
     genes = [str(g) for g in z["genes"]]
     index = {g: i for i, g in enumerate(genes)}
@@ -82,15 +83,21 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
         if not files:
             continue
         if paired:
-            x_base = np.clip(pre_pb[ci].mean(0), 0, None)
-            true_delta = pert_pb[ci].mean(0) - x_base
+            pre = np.clip(pre_pb[ci].mean(0), 0, None)
+            post = pert_pb[ci].mean(0)
+            if x_base_mode == "prior":
+                # paper residual mode: x_base = max(0, x_ctrl + Delta-bar), Delta-bar = dataset-wide mean delta
+                prior = (pert_pb.mean(1) - pre_pb.mean(1)).mean(0)
+                x_base = np.clip(pre + prior, 0, None)
+            else:
+                # standard mode: x_base is the unperturbed control
+                x_base = pre
+            true_delta = post - x_base
         else:
             loo = np.delete(deltas, ci, 0).mean(0) if prior_mode == "cellline" else deltas.mean(0)
             x_base = np.clip(loo, 0, None)
             true_delta = deltas[ci]
-        # paired: x_base is the control -> delta == y - x_base (residual is the whole change).
-        # unpaired: x_base is the prior Delta-bar -> residual is Delta - Delta-bar.
-        target_delta = true_delta if paired else (true_delta - x_base)
+        target_delta = true_delta
         target_delta = np.maximum(target_delta, -x_base)  # y >= 0
 
         for path in files:
@@ -133,12 +140,16 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--prior", default="cellline", choices=["cellline", "global"])
+    ap.add_argument("--x-base", default="prior", choices=["prior", "control"],
+                    help="paper residual mode uses prior (x_ctrl + Delta-bar); control = standard mode")
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--batch", type=int, default=4096)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--alpha", type=float, default=50.0, help="weight on over-shoot (paper: 50)")
     ap.add_argument("--weight-decay", type=float, default=0.0,
                     help="L2; 1e-2 recommended for tiny cohorts (<=a few hundred conditions)")
+    ap.add_argument("--freeze-hidden", action="store_true",
+                    help="train only the final Linear (needs --init); the small-data recipe")
     ap.add_argument("--freeze-bn", action="store_true",
                     help="keep BN running stats/affine from --init (recommended when n < 1k conditions)")
     ap.add_argument("--hidden", default="32,32,32")
@@ -154,7 +165,8 @@ def main() -> int:
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
-    X, y, n_lists, groups = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior)
+    X, y, n_lists, groups = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior,
+                                                   args.x_base)
     assert X.shape[1] == 13, f"expected 13 features, got {X.shape[1]}"
     print(f"rows={X.shape[0]} from {n_lists} lists, target mean={y.mean():.4f} std={y.std():.4f}")
     if X.shape[0] < 1000:
@@ -197,15 +209,36 @@ def main() -> int:
 
         base = Decoder.from_dir(args.init)
         state = model.state_dict()
+        # decoder params -> torch Sequential keys: bn0->0, mlp.1->1, mlp.3->3, mlp.5->5, mlp.7->7
+        # (mlp.0 is the duplicated BatchNorm the paper stores but never uses)
+        pmap = {"bn0": "0", "mlp.1": "1", "mlp.3": "3", "mlp.5": "5", "mlp.7": "7"}
         loaded = 0
-        for k, v in base.state.items():
-            if k in state and state[k].shape == torch.Size(v.shape):
-                state[k] = torch.from_numpy(v)
+        for k, v in base.params.items():
+            head, _, rest = k.partition(".")
+            if head not in pmap or rest == "num_batches_tracked":
+                continue
+            tk = f"{pmap[head]}.{rest}"
+            if tk in state and state[tk].shape == torch.Size(v.shape):
+                state[tk] = torch.from_numpy(v)
                 loaded += 1
         model.load_state_dict(state)
         print(f"warm start: {loaded} tensors from {args.init}")
 
-    opt = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    if args.freeze_hidden:
+        last = None
+        for name, mod in model.named_modules():
+            if isinstance(mod, torch.nn.Linear):
+                last = mod
+        for p_ in model.parameters():
+            p_.requires_grad_(True)
+        for mod in model.modules():
+            if isinstance(mod, torch.nn.Linear) and mod is not last:
+                for p_ in mod.parameters():
+                    p_.requires_grad_(False)
+        n_trainable = sum(p_.numel() for p_ in model.parameters() if p_.requires_grad)
+        print(f"freeze-hidden: trainable params={n_trainable} (final Linear only)")
+    opt = torch.optim.Adam([p_ for p_ in model.parameters() if p_.requires_grad],
+                           lr=args.lr, weight_decay=args.weight_decay)
     if args.freeze_bn:
         for m in model.modules():
             if isinstance(m, torch.nn.BatchNorm1d):
