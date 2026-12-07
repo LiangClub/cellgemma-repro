@@ -119,3 +119,7 @@
 - 留出评估（565 对，micro-pair 级）：**r_model 0.085 / r_prior_loo 0.201 / r_shuffled 0.081 / sign_acc 0.574 / wins 111/565**。
 - 论文口径 NR（数据集级 mean-shift，DEG=top 5% |Δ| 近似，421 对）：r_model 0.084 vs r_meanshift 0.114 → **NR −0.034**，192/421 赢（45.6%）。
 - 结论：样本量 ×18 让 decoder 在训练集 val r 从 0.098 升到 0.438，但**留出仍略低于 mean-shift**；下一步应改用论文的 Wilcoxon DEG 掩码（不是 top-5%|Δ|），并核实 μ-伪 bulk 的 OT 配对 vs 最近邻配对差异。
+
+### 01:45–01:55 全基因口径复核
+- 同一批 558 对：全基因（无 DEG 掩码）r_model 0.0525 / r_meanshift 0.0742 → **NR −0.023**，255/558 赢（45.7%）。
+- 与 top-5%|Δ| 掩码（NR −0.034、45.6%）一致 → 结论不依赖掩码口径；模型目前处于「与 mean-shift 打平略负」的位置。
