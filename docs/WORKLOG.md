@@ -93,3 +93,9 @@
 ### 22:35 进行中
 - `gen_cellline_m3`：21/237 文件（20/79 条件），GPU 47%、19.8 GB，ETA 约 2.5 h。
 - 待做：给 `generate_batch` 加 `min_new_tokens`；重生成后统计短列表比例与头 100/200 的 r。
+
+### 22:58–23:05 按原文 M.2.2 改为微伪 bulk（E-N7）
+- 新脚本 `code/scripts/pipeline/qs_micro_pseudobulk.R`：条件内 PCA(50) → balanced k-means（每簇 3 细胞）→ 簇内 raw counts 求和 → 定深（本队列中位 library size 6210）→ log1p → 同病人×细胞类型 post/pre 最近邻配对（论文 OT 的近似，已注明），每条件最多 40 对，`writeBin` 导出 float32。
+- P01 实测：3,446 条 micro-pb / 10 条件 / 2.6 min / 0 跳过。
+- 全量 18 病人已启动（`qs_micro_all`，`logs/micro_pb.log`）。
+- 踩坑：`writeMM` 不接受 dense matrix；`irlba(t(Xn))` 取向导致 assign 长度=基因数 → 改 `sv$u`；归一化须 `X %*% Diagonal(1e4/lib)`。
