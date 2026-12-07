@@ -49,3 +49,18 @@
 1. 把「4 免疫签名等权复合分」写进 `PREREGISTRATION.md` 作为固定指标（不再拟合系数）。
 2. 申请 GSE343205 的临床协变量（分期/PD-L1），做「签名 vs 临床」增量分析（DeLong 检验）。
 3. 若要投稿：需要第 3 个独立队列（GSE165252 食管腺癌，n=32）并做 meta 分析的随机效应模型。
+
+## 6. 增量分析：免疫复合分是否在临床变量之上有增量（GSE343205）
+
+临床变量（元数据可得，22 维 one-hot + PD-L1 IHC）：age_group_years、sex、smoking_status、histology、neoadjuvant_regimen、PGP95_IHC_score。
+
+| 模型 | 5 折×10 次 CV AUC |
+|---|---:|
+| 仅临床 | 0.633 ± 0.048 |
+| 临床 + 免疫复合分 | 0.677 ± 0.035 |
+| 仅免疫复合分 | 0.621 ± 0.046 |
+
+- 全数据拟合后：临床 0.811 vs 临床+复合分 0.847，**差 +0.037，配对 bootstrap 95% CI [−0.025, +0.096]，置换 p=0.166**。
+- 判读：方向一致（复合分带来 +0.04），但在 129 例、20 例 MPR 的样本量下**不显著**；且临床模型本身已经很强（0.63–0.81，主要来自 regimen/histology/PD-L1）。
+- 结论：目前只能写「免疫复合分与疗效相关（外部三评估 0.67–0.85），在临床变量之上可能有小幅增量（+0.04，未达显著）」，不能写「优于临床模型」。
+- 脚本：`code/scripts/pipeline/incremental_gse343205.py`；结果 `projects/zuominglei/reports/external_incremental_gse343205.json`。
