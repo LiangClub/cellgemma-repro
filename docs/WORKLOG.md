@@ -99,3 +99,10 @@
 - P01 实测：3,446 条 micro-pb / 10 条件 / 2.6 min / 0 跳过。
 - 全量 18 病人已启动（`qs_micro_all`，`logs/micro_pb.log`）。
 - 踩坑：`writeMM` 不接受 dense matrix；`irlba(t(Xn))` 取向导致 assign 长度=基因数 → 改 `sv$u`；归一化须 `X %*% Diagonal(1e4/lib)`。
+
+### 23:40–23:52 M3（每条件 3 样本平均）重训 + 双基线对比
+- 生成完成：`gen_cellline_m3` 79 条件 × 3 样本（GPU 空闲，进程已退出）。
+- 训练：`train_decoder.py --updates 1000 --batch 256 --min-delta 0.05 --cap 150 --split-by patient --holdout-patients P12,P13,P16 --x-base prior --prior cellline` → rows 14,633 / 79 lists，val r 0.098，存 `runs/zuominglei/decoders/m3_ho`。
+- 留出评估（15 条件）：**r_model 0.1916 / r_prior_loo 0.3820 / r_shuffled 0.1041**，sign_acc 0.683，wins 3/15。
+- 换数据集级 mean-shift 作基线（论文 Δ̄_global 口径，DEG 用 top 5% |Δ| 近似）：r_meanshift 0.42–0.71，r_model 在强 DEG 上为负 → NR −1.0 量级。
+- 结论：**M=3 并不能把留出相关拉过先验**；强 DEG 上模型方向与真实相反，问题不在采样数而在列表与强效应基因的对齐。
