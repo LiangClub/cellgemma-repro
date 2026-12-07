@@ -58,7 +58,7 @@ def conds_list(groups, pseudobulk):
 
 
 def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
-               x_base_mode: str = "prior"):
+               x_base_mode: str = "prior", min_delta: float = 0.0, cap: int = 0):
     z = np.load(pseudobulk, allow_pickle=True)
     genes = [str(g) for g in z["genes"]]
     index = {g: i for i, g in enumerate(genes)}
@@ -107,6 +107,7 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
             n_up = sum(1 for s, _ in items if s > 0)
             n_down = len(items) - n_up
             seen_up = seen_down = 0
+            taken_up = taken_down = 0
             for sign, gene in items:
                 gi = index.get(gene)
                 if gi is None:
@@ -117,6 +118,18 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
                 else:
                     seen_down += 1
                     rank = seen_down
+                # brain-style target filter: only learn genes with a real, sizeable shift
+                if min_delta > 0 and abs(float(target_delta[gi])) < min_delta:
+                    continue
+                if cap > 0:
+                    if sign > 0 and taken_up >= cap:
+                        continue
+                    if sign < 0 and taken_down >= cap:
+                        continue
+                if sign > 0:
+                    taken_up += 1
+                else:
+                    taken_down += 1
                 feat = np.zeros(13, dtype=np.float32)
                 feat[0] = 1.0 if sign > 0 else 0.0
                 feat[1] = float(rank) - 1.0  # decoder.encode expects 1-based, subtracts 1
@@ -148,6 +161,10 @@ def main() -> int:
     ap.add_argument("--batch", type=int, default=4096)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--alpha", type=float, default=50.0, help="weight on over-shoot (paper: 50)")
+    ap.add_argument("--min-delta", type=float, default=0.0,
+                    help="only train on genes with |true delta| >= this (brain uses ~0.05)")
+    ap.add_argument("--cap", type=int, default=0,
+                    help="max genes per sign per list (brain uses 150)")
     ap.add_argument("--weight-decay", type=float, default=0.0,
                     help="L2; 1e-2 recommended for tiny cohorts (<=a few hundred conditions)")
     ap.add_argument("--freeze-hidden", action="store_true",
@@ -168,7 +185,7 @@ def main() -> int:
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     X, y, n_lists, groups = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior,
-                                                   args.x_base)
+                                                   args.x_base, args.min_delta, args.cap)
     assert X.shape[1] == 13, f"expected 13 features, got {X.shape[1]}"
     print(f"rows={X.shape[0]} from {n_lists} lists, target mean={y.mean():.4f} std={y.std():.4f}")
     if X.shape[0] < 1000:
@@ -183,7 +200,8 @@ def main() -> int:
         mask = np.array([c in val_p for c in codes])
         val, train = np.where(mask)[0], np.where(~mask)[0]
         val_patients = sorted(val_p)
-        print(f"split by patient: {len(val_p)}/{len(uniq)} patients held out, "
+        print(f"split by patient: {len(val_p)}/{len(uniq)} patients held out "
+              f"({','.join(str(x) for x in val_patients)}), "
               f"train rows={len(train)} val rows={len(val)}")
     elif args.split_by == "condition":
         uniq = np.unique(groups)
