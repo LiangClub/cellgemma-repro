@@ -57,8 +57,20 @@ def conds_list(groups, pseudobulk):
     return [names[g].split("__")[0] for g in groups]
 
 
+def cond_names(pseudobulk: str):
+    z = np.load(pseudobulk, allow_pickle=True)
+    return [str(c) for c in z["conds"]]
+
+
 def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
-               x_base_mode: str = "prior", min_delta: float = 0.0, cap: int = 0):
+               x_base_mode: str = "prior", min_delta: float = 0.0, cap: int = 0,
+               prior_conds=None):
+    """prior_conds: condition indices allowed to enter the Delta-bar estimate.
+
+    Only the training folds may contribute (A6/C2 in the review): the held-out
+    patients' own post-treatment profiles must never leak into the prior that
+    is then used as x_base for those same patients.
+    """
     z = np.load(pseudobulk, allow_pickle=True)
     genes = [str(g) for g in z["genes"]]
     index = {g: i for i, g in enumerate(genes)}
@@ -78,6 +90,7 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
 
     rows, targets, groups = [], [], []
     used = 0
+    prior_used = None
     for ci, cond in enumerate(conds):
         files = sorted(glob.glob(os.path.join(outputs, f"gen_{cond}_s*.txt")))
         if not files:
@@ -86,8 +99,14 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
             pre = np.clip(pre_pb[ci].mean(0), 0, None)
             post = pert_pb[ci].mean(0)
             if x_base_mode == "prior":
-                # paper residual mode: x_base = max(0, x_ctrl + Delta-bar), Delta-bar = dataset-wide mean delta
-                prior = (pert_pb.mean(1) - pre_pb.mean(1)).mean(0)
+                # paper residual mode: x_base = max(0, x_ctrl + Delta-bar)
+                sel = (np.arange(len(conds)) if prior_conds is None
+                       else np.asarray([i for i in prior_conds if i < len(conds)], dtype=np.int64))
+                if sel.size == 0:
+                    raise SystemExit("prior_conds is empty - cannot estimate Delta-bar without any "
+                                     "training-fold condition")
+                prior_used = sel
+                prior = (pert_pb[sel].mean(1) - pre_pb[sel].mean(1)).mean(0)
                 x_base = np.clip(pre + prior, 0, None)
             else:
                 # standard mode: x_base is the unperturbed control
@@ -143,7 +162,63 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str,
                 groups.append(ci)
             used += 1
     return (np.asarray(rows, np.float32), np.asarray(targets, np.float32), used,
-            np.asarray(groups, np.int64))
+            np.asarray(groups, np.int64), prior_used)
+
+
+def set_duplicate_bn_identity(model):
+    """Pin the shipped-but-redundant second BatchNorm to identity.
+
+    Official decoders contain ``mlp.0`` with exactly the same five tensors as
+    ``bn0``; ``Decoder`` inference dedupes them by finger-print.  We keep the key
+    (so checkpoints load with strict=True and the file layout stays compatible)
+    but make it an identity map, so training and inference evaluate the SAME
+    single-BN function instead of two independently learned normalizations.
+    """
+    import torch
+
+    dupe = model[1]
+    with torch.no_grad():
+        dupe.weight.fill_(1.0)
+        dupe.bias.zero_()
+        dupe.running_mean.zero_()
+        dupe.running_var.fill_(1.0)
+    dupe.track_running_stats = False
+    dupe.eval()
+    for p_ in dupe.parameters():
+        p_.requires_grad_(False)
+
+
+def architecture_checks(model, X, n_rank: int = 300):
+    """G-E self-check: ``rank_range`` (delta spread over rank) and ``sign_effect``.
+
+    Official decoders measure 1.44-4.21 and 0.0155-0.3014 respectively; a decoder
+    built with two independent BNs collapses to ~0.01 here.
+    """
+    import torch
+
+    model.eval()
+    med = np.median(np.asarray(X, dtype=np.float32), axis=0)
+    grid = np.tile(med, (n_rank, 1)).astype(np.float32)
+    grid[:, 1] = np.arange(1, n_rank + 1)
+    grid[:, 2] = float(n_rank)
+    grid[:, 3] = float(n_rank)
+    grid[:, 0] = 0.0
+    with torch.no_grad():
+        up = model(torch.from_numpy(grid)).squeeze(-1).numpy()
+    grid[:, 0] = 1.0
+    with torch.no_grad():
+        dn = model(torch.from_numpy(grid)).squeeze(-1).numpy()
+    rank_range = float(max(up.max() - up.min(), dn.max() - dn.min()))
+    probe = np.tile(med, (2, 1)).astype(np.float32)
+    probe[:, 1] = 50.0
+    probe[:, 2] = 200.0
+    probe[:, 3] = 200.0
+    probe[0, 0], probe[1, 0] = 0.0, 1.0
+    with torch.no_grad():
+        s = model(torch.from_numpy(probe)).squeeze(-1).numpy()
+    model.train()
+    set_duplicate_bn_identity(model)
+    return {"rank_range": rank_range, "sign_effect": float(abs(float(s[0]) - float(s[1])))}
 
 
 def main() -> int:
@@ -153,6 +228,9 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--prior", default="cellline", choices=["cellline", "global"])
+    ap.add_argument("--prior-mode", default="train_only", choices=["train_only", "full"],
+                    help="train_only: estimate Delta-bar only on training-fold patients (no leak); "
+                         "full: legacy behaviour (all conditions, leaks held-out patients)")
     ap.add_argument("--x-base", default="prior", choices=["prior", "control"],
                     help="paper residual mode uses prior (x_ctrl + Delta-bar); control = standard mode")
     ap.add_argument("--epochs", type=int, default=1)
@@ -186,28 +264,38 @@ def main() -> int:
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
-    X, y, n_lists, groups = build_rows(args.pseudobulk, args.outputs, args.task_index, args.prior,
-                                                   args.x_base, args.min_delta, args.cap)
+    conds_all = cond_names(args.pseudobulk)
+    pat_all = [c.split("__")[0] for c in conds_all]
+    rng = np.random.default_rng(args.seed)
+    val_p: list = []
+    prior_conds = None
+    if args.split_by == "patient":
+        uniq = np.unique(pat_all)
+        n_val_p = max(1, int(round(len(uniq) * args.val_frac)))
+        if args.holdout_patients:
+            val_p = sorted({p.strip() for p in args.holdout_patients.split(",") if p.strip()})
+        else:
+            val_p = sorted(rng.choice(uniq, size=n_val_p, replace=False).tolist())
+        if args.prior_mode == "train_only":
+            train_p = set(uniq.tolist()) - set(val_p)
+            prior_conds = [i for i, c in enumerate(pat_all) if c in train_p]
+            print(f"prior (Delta-bar) estimated on {len(prior_conds)} training-fold conditions "
+                  f"from {len(train_p)} patients; held-out patients {','.join(val_p)} excluded")
+
+    X, y, n_lists, groups, prior_used = build_rows(
+        args.pseudobulk, args.outputs, args.task_index, args.prior,
+        args.x_base, args.min_delta, args.cap, prior_conds=prior_conds)
     assert X.shape[1] == 13, f"expected 13 features, got {X.shape[1]}"
     print(f"rows={X.shape[0]} from {n_lists} lists, target mean={y.mean():.4f} std={y.std():.4f}")
     if X.shape[0] < 1000:
         raise SystemExit("too few rows - need more generated lists before training a decoder")
 
-    rng = np.random.default_rng(args.seed)
     if args.split_by == "patient":
-        codes = np.array(conds_list(groups, args.pseudobulk))
-        uniq = np.unique(codes)
-        n_val_p = max(1, int(round(len(uniq) * args.val_frac)))
-        if args.holdout_patients:
-            val_p = {p.strip() for p in args.holdout_patients.split(",") if p.strip()}
-        else:
-            val_p = set(rng.choice(uniq, size=n_val_p, replace=False).tolist())
-        mask = np.array([c in val_p for c in codes])
+        codes = np.array([pat_all[g] for g in groups])
+        mask = np.array([c in set(val_p) for c in codes])
         val, train = np.where(mask)[0], np.where(~mask)[0]
-        val_patients = sorted(val_p)
-        print(f"split by patient: {len(val_p)}/{len(uniq)} patients held out "
-              f"({','.join(str(x) for x in val_patients)}), "
-              f"train rows={len(train)} val rows={len(val)}")
+        print(f"split by patient: {len(val_p)}/{len(np.unique(pat_all))} patients held out "
+              f"({','.join(str(x) for x in val_p)}), train rows={len(train)} val rows={len(val)}")
     elif args.split_by == "condition":
         uniq = np.unique(groups)
         n_val_cond = max(1, int(round(len(uniq) * args.val_frac)))
@@ -229,13 +317,16 @@ def main() -> int:
         prev = w
     layers += [torch.nn.Linear(prev, 1)]
     model = torch.nn.Sequential(*layers)
+    set_duplicate_bn_identity(model)
     if args.init:
         from cellgemma_qa.decoder import Decoder
 
         base = Decoder.from_dir(args.init)
         state = model.state_dict()
         # decoder params -> torch Sequential keys: bn0->0, mlp.1->1, mlp.3->3, mlp.5->5, mlp.7->7
-        # (mlp.0 is the duplicated BatchNorm the paper stores but never uses)
+        # (mlp.0 is the duplicate BatchNorm the paper ships with identical tensors; we keep
+        #  the key for checkpoint compatibility but pin it to identity so training and the
+        #  finger-print-deduped inference use the SAME single-BN function)
         pmap = {"bn0": "0", "mlp.1": "1", "mlp.3": "3", "mlp.5": "5", "mlp.7": "7"}
         loaded = 0
         for k, v in base.params.items():
@@ -247,7 +338,10 @@ def main() -> int:
                 state[tk] = torch.from_numpy(v)
                 loaded += 1
         model.load_state_dict(state)
-        print(f"warm start: {loaded} tensors from {args.init}")
+        set_duplicate_bn_identity(model)
+        n_expected = sum(1 for k in base.params if k.split(".")[0] in pmap)
+        print(f"warm start: {loaded} tensors from {args.init} (of {n_expected} tensors in that "
+              f"decoder; mlp.0 is the duplicate BN and is pinned to identity)")
 
     if args.freeze_hidden:
         last = None
@@ -274,6 +368,7 @@ def main() -> int:
     Xt = torch.from_numpy(X[train])
     yt = torch.from_numpy(y[train])
     model.train()
+    model[1].eval()  # identity duplicate stays in eval so it never normalizes by batch stats
     if args.freeze_bn:
         for m in model.modules():
             if isinstance(m, torch.nn.BatchNorm1d):
@@ -313,12 +408,14 @@ def main() -> int:
             total += float(loss) * len(sel)
         print(f"epoch {epoch + 1}/{args.epochs} loss={total / len(idx):.5f}")
 
+    checks = architecture_checks(model, X)
     os.makedirs(args.out, exist_ok=True)
     sd = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in model.state_dict().items()}
     write_safetensors_f32(os.path.join(args.out, "model.safetensors"), sd)
     json.dump({"input_dim": 13, "hidden_dims": widths,
                "feature_layout": "sign,rank0,n_up,n_down,task0..7,x_base",
-               "note": "input_dim is 13 including x_base; upstream config files may say 12"},
+               "note": "input_dim is 13 including x_base; upstream config files may say 12",
+               "duplicate_bn": "mlp.0 pinned to identity; decoder.py dedupe keeps single-BN math"},
               open(os.path.join(args.out, "config.json"), "w"), indent=2)
 
     model.eval()
@@ -326,11 +423,27 @@ def main() -> int:
         pred_val = model(torch.from_numpy(X[val])).squeeze(-1).numpy()
     rmse = float(np.sqrt(np.mean((pred_val - y[val]) ** 2)))
     r = float(np.corrcoef(pred_val, y[val])[0, 1]) if pred_val.std() > 0 else 0.0
-    print(f"val rmse={rmse:.5f} r={r:.3f} (raw target space)")
-    json.dump(dict(rows=int(X.shape[0]), lists=n_lists, val_rmse=rmse, val_r=r,
-                   epochs=args.epochs, task_index=args.task_index, prior=args.prior,
-                   val_patients=sorted(val_p) if args.split_by == "patient" else []),
-              open(os.path.join(args.out, "train_summary.json"), "w"), indent=2)
+    print(f"val rmse={rmse:.5f} r={r:.3f} (raw target space); "
+          f"G-E rank_range={checks['rank_range']:.3f} sign_effect={checks['sign_effect']:.4f}")
+    summary = {
+        "rows": int(X.shape[0]), "lists": n_lists,
+        "val_rows": int(len(val)), "train_rows": int(len(train)),
+        "val_rmse": rmse, "val_r": r,
+        "epochs": args.epochs, "updates": n_updates, "batch": args.batch,
+        "lr": args.lr, "alpha": args.alpha, "weight_decay": args.weight_decay,
+        "task_index": args.task_index, "prior": args.prior, "prior_mode": args.prior_mode,
+        "x_base": args.x_base, "min_delta": args.min_delta, "cap": args.cap,
+        "hidden": widths, "split_by": args.split_by, "seed": args.seed,
+        "val_patients": val_p if args.split_by == "patient" else [],
+        "prior_conditions": int(len(prior_used)) if prior_used is not None else -1,
+        "n_params": int(sum(p_.numel() for p_ in model.parameters())),
+        "freeze_hidden": bool(args.freeze_hidden), "freeze_bn": bool(args.freeze_bn),
+        "init": args.init or None,
+        "architecture_checks": checks,
+        "pseudobulk": os.path.abspath(args.pseudobulk),
+        "outputs": os.path.abspath(args.outputs),
+    }
+    json.dump(summary, open(os.path.join(args.out, "train_summary.json"), "w"), indent=2)
     print(f"saved decoder to {args.out}")
     return 0
 
