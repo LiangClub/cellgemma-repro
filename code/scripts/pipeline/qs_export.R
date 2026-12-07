@@ -29,6 +29,7 @@ layer        <- getarg("--layer", "counts")
 min_cells    <- as.integer(getarg("--min-cells", "20"))
 target_depth <- as.numeric(getarg("--target-depth", "0"))
 cells_per_grp<- as.integer(getarg("--cells-per-group", "0"))
+replicates   <- as.integer(getarg("--replicates", "0"))
 auto_pair    <- "--auto-pair" %in% args
 
 if (is.null(qs_path) || is.null(patient_col)) stop("--qs and --patient-col are required")
@@ -160,6 +161,69 @@ if (cells_per_grp > 0) {
   writeLines(colnames(sub), file.path(out_dir, "cells_sample.txt"))
   meta_sel <- meta[colnames(sub), , drop = FALSE]
   write.csv(meta_sel, file.path(out_dir, "cells_sample_meta.csv"), row.names = TRUE)
+}
+
+# optional: replicate-level pseudobulk (R random folds per condition).
+# Motivation: a single whole-group mean gives one noisy target per condition; R folds
+# give R targets per condition, which is what the decoder protocol expects (k=3 pseudo-bulks).
+if (replicates > 1) {
+  set.seed(0)
+  parts0 <- do.call(rbind, strsplit(levels_k, "\r", fixed = TRUE))
+  rep_cols <- list(); rep_meta <- list()
+  t1 <- Sys.time()
+  for (k in seq_along(levels_k)) {
+    cols <- idx[[levels_k[k]]]
+    if (length(cols) < min_cells) next
+    R <- min(replicates, max(1L, length(cols) %/% 3L))
+    folds <- split(sample(cols), rep(seq_len(R), length.out = length(cols)))
+    for (r in seq_len(R)) {
+      fc <- folds[[r]]
+      if (length(fc) < 3) next
+      sub <- m[, fc, drop = FALSE]
+      sf <- Matrix::colSums(sub); sf[sf <= 0] <- 1
+      scale_to <- if (target_depth > 0) target_depth else 1e4
+      sub <- sub %*% Matrix::Diagonal(x = scale_to / sf)
+      sub@x <- log1p(sub@x)
+      rep_cols[[length(rep_cols) + 1L]] <- Matrix::Matrix(Matrix::rowMeans(sub), sparse = TRUE)
+      rep_meta[[length(rep_meta) + 1L]] <- data.frame(
+        patient = parts0[k, 1], group = parts0[k, 2], celltype = parts0[k, 3],
+        rep = r, n_cells = length(fc), stringsAsFactors = FALSE)
+    }
+    if (k %% 25 == 0) {
+      logmsg("  replicate ", k, "/", length(levels_k), " groups, ",
+             round(as.numeric(difftime(Sys.time(), t1, units = "mins")), 1), " min")
+    }
+  }
+  if (length(rep_cols) > 0) {
+    rep_mat <- do.call(cbind, rep_cols)
+    rep_df <- do.call(rbind, rep_meta)
+    rownames(rep_mat) <- genes
+    Matrix::writeMM(rep_mat, file.path(out_dir, "pseudobulk_rep.mtx"))
+    writeLines(rownames(rep_mat), file.path(out_dir, "genes_rep.txt"))
+    write.csv(rep_df, file.path(out_dir, "groups_rep.csv"), row.names = FALSE)
+
+    # rep-wise paired deltas: pair pre/post of the same patient, celltype and fold
+    if (!is.null(pre_label) && !is.null(post_label)) {
+      key3 <- paste(rep_df$patient, rep_df$celltype, rep_df$rep, sep = "\r")
+      pr <- which(rep_df$group == pre_label)
+      po <- which(rep_df$group == post_label)
+      if (length(pr) > 0 && length(po) > 0) {
+        jp <- match(key3[pr], key3[po])
+        okp <- !is.na(jp)
+        if (sum(okp) > 0) {
+          ip <- pr[okp]; io <- po[jp[okp]]
+          rep_delta <- rep_mat[, io, drop = FALSE] - rep_mat[, ip, drop = FALSE]
+          write.csv(data.frame(patient = rep_df$patient[ip], celltype = rep_df$celltype[ip],
+                               rep = rep_df$rep[ip], n_pre = rep_df$n_cells[ip],
+                               n_post = rep_df$n_cells[io], stringsAsFactors = FALSE),
+                    file.path(out_dir, "pairs_rep.csv"), row.names = FALSE)
+          Matrix::writeMM(rep_delta, file.path(out_dir, "paired_delta_rep.mtx"))
+          logmsg("rep-level pairs: ", ncol(rep_delta), " (x ", nrow(rep_delta), " genes)")
+        }
+      }
+    }
+    logmsg("replicate pseudobulk: ", ncol(rep_mat), " columns")
+  }
 }
 
 logmsg("ALLDONE")

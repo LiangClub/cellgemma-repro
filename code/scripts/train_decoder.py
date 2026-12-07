@@ -88,7 +88,9 @@ def build_rows(pseudobulk: str, outputs: str, task_index: int, prior_mode: str):
             loo = np.delete(deltas, ci, 0).mean(0) if prior_mode == "cellline" else deltas.mean(0)
             x_base = np.clip(loo, 0, None)
             true_delta = deltas[ci]
-        target_delta = true_delta - x_base
+        # paired: x_base is the control -> delta == y - x_base (residual is the whole change).
+        # unpaired: x_base is the prior Delta-bar -> residual is Delta - Delta-bar.
+        target_delta = true_delta if paired else (true_delta - x_base)
         target_delta = np.maximum(target_delta, -x_base)  # y >= 0
 
         for path in files:
@@ -135,6 +137,10 @@ def main() -> int:
     ap.add_argument("--batch", type=int, default=4096)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--alpha", type=float, default=50.0, help="weight on over-shoot (paper: 50)")
+    ap.add_argument("--weight-decay", type=float, default=0.0,
+                    help="L2; 1e-2 recommended for tiny cohorts (<=a few hundred conditions)")
+    ap.add_argument("--freeze-bn", action="store_true",
+                    help="keep BN running stats/affine from --init (recommended when n < 1k conditions)")
     ap.add_argument("--hidden", default="32,32,32")
     ap.add_argument("--init", default="", help="warm start from an existing decoder dir")
     ap.add_argument("--seed", type=int, default=0)
@@ -199,10 +205,21 @@ def main() -> int:
         model.load_state_dict(state)
         print(f"warm start: {loaded} tensors from {args.init}")
 
-    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    opt = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    if args.freeze_bn:
+        for m in model.modules():
+            if isinstance(m, torch.nn.BatchNorm1d):
+                m.eval()
+                for p in m.parameters():
+                    p.requires_grad_(False)
+        print("BN frozen (eval mode, affine params fixed)")
     Xt = torch.from_numpy(X[train])
     yt = torch.from_numpy(y[train])
     model.train()
+    if args.freeze_bn:
+        for m in model.modules():
+            if isinstance(m, torch.nn.BatchNorm1d):
+                m.eval()
     for epoch in range(args.epochs):
         idx = np.random.permutation(len(Xt))
         total = 0.0
