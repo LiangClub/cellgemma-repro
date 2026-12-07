@@ -175,6 +175,8 @@ def main() -> int:
     ap.add_argument("--init", default="", help="warm start from an existing decoder dir")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--val-frac", type=float, default=0.15)
+    ap.add_argument("--holdout-patients", default="",
+                    help="comma-separated patient ids to hold out (overrides random pick)")
     ap.add_argument("--split-by", default="condition", choices=["condition", "row", "patient"],
                     help="'condition' keeps one generated list entirely in train or val; "
                          "'patient' holds out whole patients (conds like 'P01|Tcell')")
@@ -196,7 +198,10 @@ def main() -> int:
         codes = np.array(conds_list(groups, args.pseudobulk))
         uniq = np.unique(codes)
         n_val_p = max(1, int(round(len(uniq) * args.val_frac)))
-        val_p = set(rng.choice(uniq, size=n_val_p, replace=False).tolist())
+        if args.holdout_patients:
+            val_p = {p.strip() for p in args.holdout_patients.split(",") if p.strip()}
+        else:
+            val_p = set(rng.choice(uniq, size=n_val_p, replace=False).tolist())
         mask = np.array([c in val_p for c in codes])
         val, train = np.where(mask)[0], np.where(~mask)[0]
         val_patients = sorted(val_p)
