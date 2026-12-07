@@ -94,7 +94,8 @@ def generate(tok, model, prompt: str, n_samples: int, max_new_tokens: int, seed:
 
 
 def generate_batch(tok, model, prompts: list[str], n_samples: int, max_new_tokens: int,
-                   seed: int | None, batch_size: int | None = None):
+                   seed: int | None, batch_size: int | None = None,
+                   min_new_tokens: int | None = None):
     """把多个**不同** prompt 拼成一批一起生成（左填充）。
 
     单卡 24 GB 里权重 14.4 GB 是常驻的，真正空转的是 batch=1 时每步太小的矩阵。
@@ -126,6 +127,7 @@ def generate_batch(tok, model, prompts: list[str], n_samples: int, max_new_token
                     max_new_tokens=max_new_tokens,
                     num_return_sequences=n_samples,
                     pad_token_id=tok.pad_token_id or tok.eos_token_id,
+                    **({'min_new_tokens': min_new_tokens} if min_new_tokens else {}),
                 )
             gen = out[:, enc["input_ids"].shape[1]:]
             texts_out.extend(tok.batch_decode(gen, skip_special_tokens=True))
