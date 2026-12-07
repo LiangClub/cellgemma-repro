@@ -129,3 +129,9 @@
 - 训练 `ot_ho`：val r **0.456**（最近邻版 0.438）；留出评估（565 对）**r_model 0.0813 / r_prior_loo 0.2250 / r_shuffled 0.0744 / sign_acc 0.592 / wins 106/565**。
 - 对照最近邻：0.0851 / 0.2010 / 0.0811 / 0.574 / 111。
 - 结论：**配对方式（最近邻 vs OT）不改变结局**，两种都低于患者级 LOO 先验；样本量与配对质量两个解释都被排除。
+
+### 03:05 真 Wilcoxon DEG 掩码（E-N10，排除第三个解释）
+- `qs_deg_holdout.R`：Seurat Wilcoxon `FindMarkers(Post vs Pre)`，P12/P13/P16 × 各细胞类型，15 个条件、每条件中位 **1,362 个 DEG**（p_adj<0.05 且 |log2FC|>0.25），写 `micro_pb/degs_holdout.csv`（10.5 MB）。
+- 用真 DEG 掩码重算（ot_pairs + ot_ho decoder，405 个可评对）：**r_model 0.1153 / r_meanshift 0.1523 → NR −0.0437**，172/405 赢（42.5%）。
+- 对照：top-5%|Δ| 掩码 NR −0.034，全基因 −0.023 → **三种掩码一致，结论不依赖掩码口径**。
+- 至此已排除三个解释：样本量（×18 无效）、配对方式（OT vs NN 无差）、掩码口径（Wilcoxon 无差）。
