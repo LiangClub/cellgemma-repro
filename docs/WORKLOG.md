@@ -28,3 +28,11 @@
 2. 用 `prior + α·δ̂` 在**未退化**的 decoder（norman/k562）上重做 α 扫描，确认是否存在 α>0 的增益区间。
 3. 把「符号反向」现象做成独立复现实验：随机 20 个条件，比较列表符号与总 Δ / 残差符号的一致率，写进 `docs/61`。
 4. 等 `public-scan2`（docs/59）与 `monotone-conformal`（docs/60）两个子智能体结果，按结论改流程。
+
+### 21:43 目录重组（用户 m07812）
+- 按「模型 / 数据 / 过程 / 代码」四域重组：新增 `datasets/{atlas-zuominglei,public-scperturb,external}`，过程文件统一进 `runs/zuominglei/`。
+- 迁移：raw zuominglei 14G、scperturb 16G、external 193M；curated 下 pseudobulk/pairs/sft/qc；projects/zuominglei/runs 与 eval_ho2_pretrained → runs/。
+- 根目录 20 个 `_*.py/_*.sh` → `code/scripts/dev/`；`_mc` → `archive/2026-12-07-reorg/`。
+- 建 15 个目录 README；旧路径用软链保留（`data/curated/zuominglei` 等）。
+- 体积核对：model 15G / datasets 35G / runs 53M / projects 231M，与整理前一致。
+- 产物：`STRUCTURE.md` v2（已推送）。
