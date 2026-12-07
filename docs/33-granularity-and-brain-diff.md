@@ -34,10 +34,10 @@ python code/scripts/train_decoder.py ... --updates 1000 --batch 256 --weight-dec
   --out model/decoders_custom/zml_ct_1000
 ```
 
-| 配置 | 训练 val r（raw 空间） | 留出病人评估（`eval_cohort_decoder.py`，n=81） |
+| 配置 | 训练 val r（raw 空间） | 留出病人评估（`eval_cohort_decoder.py`，n=15 留出病人） |
 |---|---:|---|
-| 论文口径（1 epoch） | −0.010 | finetuned **r_model −0.040**，sign_acc 0.450，overlap100 0.012 |
-| brain 口径（1,000 步） | +0.063 | finetuned **r_model +0.017**，sign_acc 0.464，overlap100 0.040 |
+| 论文口径（1 epoch） | −0.010 | finetuned **r_model −0.021**，sign_acc 0.455，overlap100 0.011 |
+| brain 口径（1,000 步） | +0.063 | finetuned **r_model +0.002**，sign_acc 0.379，overlap100 0.049 |
 | 现成 decoder（4 个，参考） | — | tahoe r_model −0.023 / tisch −0.012 / sciplex −0.020 / l1000 −0.010，sign_acc 0.51–0.53 |
 
 **读法**：步数从 10 升到 1,000，留出 r 从 −0.040 到 +0.017——方向对了，但**绝对值仍在噪声区间**（sign_acc≈0.46 低于 0.5；overlap100 0.04 对随机 0.003 看似高，但这是 top-500 列表与 top-500 真值的交集，先验单独也在同一量级）。与 brain「无变体赢 mean-shift」、Dgalaxy「微调 30% < 频率基线 35.7%」一致。
