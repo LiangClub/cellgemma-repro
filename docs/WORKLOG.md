@@ -112,3 +112,10 @@
 - 构建训练包 `datasets/atlas-zuominglei/pairs/micro_pairs.npz`（3,011 对 × 36,129 基因）与 symlink 生成目录 `gen_micro`（每个 pair 指向其病人×细胞类型的 M3 列表）。
 - 踩坑：R 导出的基因数 36,137 vs cohort 36,129（尾部多 8 个）→ 截断；`pairs_meta.csv` 带引号 → 用 csv.DictReader；`train_decoder` 要 `pre_pb/pert_pb/ctrl_pb` 为 3D `(n, reps, G)`、`x_ctrl` 为 2D `(n, G)`。
 - 训练（1,000 updates、batch 256、cap 150、min-delta 0.05、留出 P12/P13/P16、prior cellline）正在跑，CPU 100%（单核解析 8,673 个 gen 文件是瓶颈）。
+
+### 01:25–01:45 万级微伪 bulk 重训结果（E-N8 收尾）
+- 训练：`micro_pairs.npz`（3,011 对 × 36,129 基因）→ `train_decoder --updates 1000 --batch 256 --cap 150 --min-delta 0.05 --split-by patient --holdout-patients P12,P13,P16 --x-base prior`；**rows 535,477（来自 2,891 个列表）**，val rmse 5.99、**val r 0.438**（此前 82 对时是 0.098）。
+- 性能修复：`build_rows` 把 Δ̄ 先验放在 per-condition 循环里算，导致 2,446×36,129 的均值重复 2,891 次（跑了 1 小时）→ 提到循环外预计算一次，训练 3 分钟完成。
+- 留出评估（565 对，micro-pair 级）：**r_model 0.085 / r_prior_loo 0.201 / r_shuffled 0.081 / sign_acc 0.574 / wins 111/565**。
+- 论文口径 NR（数据集级 mean-shift，DEG=top 5% |Δ| 近似，421 对）：r_model 0.084 vs r_meanshift 0.114 → **NR −0.034**，192/421 赢（45.6%）。
+- 结论：样本量 ×18 让 decoder 在训练集 val r 从 0.098 升到 0.438，但**留出仍略低于 mean-shift**；下一步应改用论文的 Wilcoxon DEG 掩码（不是 top-5%|Δ|），并核实 μ-伪 bulk 的 OT 配对 vs 最近邻配对差异。
