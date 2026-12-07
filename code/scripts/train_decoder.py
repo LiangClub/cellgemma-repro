@@ -143,6 +143,8 @@ def main() -> int:
     ap.add_argument("--x-base", default="prior", choices=["prior", "control"],
                     help="paper residual mode uses prior (x_ctrl + Delta-bar); control = standard mode")
     ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--updates", type=int, default=0,
+                    help="if >0, run this many optimizer steps (batch=--batch) instead of epochs")
     ap.add_argument("--batch", type=int, default=4096)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--alpha", type=float, default=50.0, help="weight on over-shoot (paper: 50)")
@@ -253,7 +255,25 @@ def main() -> int:
         for m in model.modules():
             if isinstance(m, torch.nn.BatchNorm1d):
                 m.eval()
-    for epoch in range(args.epochs):
+    n_updates = int(getattr(args, "updates", 0) or 0)
+    if n_updates > 0:
+        rng = np.random.default_rng(args.seed)
+        total = 0.0
+        for u in range(n_updates):
+            sel = rng.integers(0, len(Xt), size=min(args.batch, len(Xt)))
+            xb, yb = Xt[sel], yt[sel]
+            pred = model(xb).squeeze(-1)
+            w = torch.where(pred.abs() > yb.abs(), torch.full_like(yb, args.alpha), torch.ones_like(yb))
+            loss = (w * (pred - yb) ** 2).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            total += float(loss)
+            if (u + 1) % 200 == 0:
+                print(f"update {u + 1}/{n_updates} loss={total / (u + 1):.5f}")
+        print(f"trained {n_updates} updates, mean loss={total / n_updates:.5f}")
+
+    for epoch in range(args.epochs if n_updates == 0 else 0):
         idx = np.random.permutation(len(Xt))
         total = 0.0
         for start in range(0, len(idx), args.batch):
