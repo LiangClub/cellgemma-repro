@@ -73,3 +73,23 @@
 1. 重训 `cellline_ho`：去掉 `--cap 150/--min-delta 0.05`，`--updates 200/1000`、`--lr 1e-3/1e-4` 四格对照，先修幅值（目标 δ̂ std ≈ 0.05–0.1）。
 2. 生成完成后用新 decoder + `prior + α·δ̂` 重评，α 在训练折上拟合、留出病人只评。
 3. 把 E-N4/E-N5 写进 `docs/61`。
+
+### 22:35 四格重训对照（E-N6）
+- 脚本 `tools/_retrain_grid.sh`（首次因 CRLF 失败：`set: -\r: invalid option`，`sed -i 's/\r$//'` 修好）；四组配置均 1,000/200 updates、batch 256、`--x-base prior --prior-mode train_only --holdout-patients P12,P13,P16`。
+- 全 79 条件（含训练病人，**仅作趋势参考**）：noun_cap_up1000 best_r 0.348（s=2）、noun_cap_up200 0.344（s=2）、cap_up1000 0.345（s=1）、lr1e4 0.344（s=2）。
+- **只评留出病人（P12/P13/P16，与 prior 可比）**：
+
+  | decoder | best_s | hold_r | δ̂ std |
+  |---|---:|---:|---:|
+  | cellline_ho（原） | 1 | 0.2980 | 0.00299 |
+  | noun_cap_up1000 | 1 | 0.2991 | 0.00228 |
+  | noun_cap_up200 | 1 | 0.2979 | 0.00200 |
+  | cap_up1000 | 1 | 0.2980 | 0.00299 |
+  | lr1e4_up1000 | 1 | 0.2981 | 0.00193 |
+
+- 纯 prior（s=0）0.296 → **四组重训全部只值 +0.001~+0.003**，且 δ̂ std 仍在 0.002–0.003（未修好幅值）。
+- 结论：换超参/去掉过滤都救不了 decoder；瓶颈是 Stage-1 列表对残差没有信息量（E-N2/E-N4 同结论）。下一步转向**修列表**（min_new_tokens 防早停、头/全并报）而不是继续训 decoder。
+
+### 22:35 进行中
+- `gen_cellline_m3`：21/237 文件（20/79 条件），GPU 47%、19.8 GB，ETA 约 2.5 h。
+- 待做：给 `generate_batch` 加 `min_new_tokens`；重生成后统计短列表比例与头 100/200 的 r。
