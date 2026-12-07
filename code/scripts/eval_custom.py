@@ -44,7 +44,9 @@ def main() -> int:
     ap.add_argument("--decoder", required=True)
     ap.add_argument("--patients", default="")
     ap.add_argument("--top-k", type=int, default=500)
-    ap.add_argument("--task-index", type=int, default=7)
+    ap.add_argument("--task-index", type=int, default=0)
+    ap.add_argument("--x-base", default="control", choices=["control", "prior"],
+                    help="prior = 论文 residual 模式：x_base=ctrl+Delta-bar，pred_delta = Delta-bar + delta_hat")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -75,8 +77,10 @@ def main() -> int:
         mask = np.zeros_like(td, bool)
         mask[order] = True
 
-        pred = dec.reconstruct(items, g2i, pre[ci], args.task_index, rank_scope="sign", sign_clamp=True)["delta"]
         prior = (delta.sum(0) - td) / max(1, len(delta) - 1)
+        xb = np.clip(pre[ci] + prior, 0, None) if args.x_base == "prior" else pre[ci]
+        dhat = dec.reconstruct(items, g2i, xb, args.task_index, rank_scope="sign", sign_clamp=True)["delta"]
+        pred = prior + dhat if args.x_base == "prior" else dhat
         other = (ci + 1) % len(delta)
         r_model = pearson(pred[mask], td[mask])
         r_prior = pearson(prior[mask], td[mask])
@@ -95,6 +99,7 @@ def main() -> int:
     keys = ("r_model", "r_prior_loo", "r_shuffled", "sign_acc", "overlap100", "n_listed")
     summary = {k: float(np.nanmean([r[k] for r in rows])) for k in keys}
     summary["n_pairs"] = len(rows)
+    summary["x_base"] = args.x_base
     wins = sum(1 for r in rows if r["r_model"] > r["r_prior_loo"])
     summary["wins_vs_prior"] = wins
     with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8") as fh:
