@@ -36,3 +36,12 @@
 - 建 15 个目录 README；旧路径用软链保留（`data/curated/zuominglei` 等）。
 - 体积核对：model 15G / datasets 35G / runs 53M / projects 231M，与整理前一致。
 - 产物：`STRUCTURE.md` v2（已推送）。
+
+### 21:50 重组后的完整性核查（用户 m07867 提醒「可能影响运行中的任务」）
+- 运行态：GPU 0%（3 MiB），容器 `cellgemma` 内无 python/R 任务；主机上只有与本项目无关的服务（GeneVis、supervisord 等）→ **重组没有打断任何在跑任务**。
+- 发现并修复 3 处问题：
+  1. `datasets/atlas-zuominglei/pairs/pairs/` 双层嵌套 → 已拍平（cohort_pairs.npz / cohort_pairs_v2.npz / gen_* 回到 `pairs/`）；
+  2. `projects/zuominglei/runs` 软链指向多了一级（`../../../runs`）→ 改为 `../../runs/zuominglei`，42 个 run 可见；
+  3. `datasets/atlas-zuominglei/{pseudobulk_anno,pseudobulk_rep,rep_npz,features.csv,labels.csv}` 未归位 → 依次移入 `pseudobulk/{anno,replicate}`、`replicate_npz/`、`qc/`。
+- 旧路径全部可用：`data/curated/zuominglei/pairs/cohort_pairs_v2.npz` True、`pseudobulk/celltype` True、`data/raw/zuominglei/all_cluster.qs` True。
+- 遗留：`datasets/atlas-zuominglei/sft/` 为空 —— 12-07 的 `zuominglei_sft_v2.jsonl` 只存在于当时的容器临时路径，未落盘到项目树（`build_sft_v2.py` 也不在仓库里）；需重建（用 `build_sft_jsonl.py` 的 zuominglei 版本）。已列入待办。
