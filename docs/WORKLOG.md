@@ -135,3 +135,9 @@
 - 用真 DEG 掩码重算（ot_pairs + ot_ho decoder，405 个可评对）：**r_model 0.1153 / r_meanshift 0.1523 → NR −0.0437**，172/405 赢（42.5%）。
 - 对照：top-5%|Δ| 掩码 NR −0.034，全基因 −0.023 → **三种掩码一致，结论不依赖掩码口径**。
 - 至此已排除三个解释：样本量（×18 无效）、配对方式（OT vs NN 无差）、掩码口径（Wilcoxon 无差）。
+
+### 04:40–04:55 perturbation regime（E-N11，第四个 regime 也失败）
+- `gen_pertreg.py`：按 Table M.2 的 perturbation 指令，`Mean Perturbation prediction:` = clip(pre + Δ̄_pert)，Δ̄_pert 用训练病人（排除 P12/P13/P16）算；15 个留出条件 × 1 条列表（`generate_batch` 扁平返回导致只落 s0，已记录 bug）。
+- 解码（ot_ho decoder，x_base=clip(pre+Δ̄_pert)）在 Wilcoxon DEG 掩码上：**r_model −0.087 / r_prior 0.358 / NR −0.694 / wins 2/15**，列表中位 512 条。
+- 对比：unconditioned+cellline 先验 r 0.115、mean-shift 0.152（NR −0.044）。**perturbation regime 更差**。
+- 结论：论文 Table M.2 的四个 regime 在本队列上全部未能超过均值先验；Stage-1 列表的残差信息在留出病人上不可用。
