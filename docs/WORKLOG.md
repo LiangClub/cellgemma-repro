@@ -106,3 +106,9 @@
 - 留出评估（15 条件）：**r_model 0.1916 / r_prior_loo 0.3820 / r_shuffled 0.1041**，sign_acc 0.683，wins 3/15。
 - 换数据集级 mean-shift 作基线（论文 Δ̄_global 口径，DEG 用 top 5% |Δ| 近似）：r_meanshift 0.42–0.71，r_model 在强 DEG 上为负 → NR −1.0 量级。
 - 结论：**M=3 并不能把留出相关拉过先验**；强 DEG 上模型方向与真实相反，问题不在采样数而在列表与强效应基因的对齐。
+
+### 00:13–01:05 微伪 bulk 完成 + 万级对重训（E-N8）
+- `qs_micro_all` 完成：raw counts 按条件 50-PC + balanced k-means（k=3）→ 簇内求和 → 定深 6210 → log1p，得 **~108k 条 micro-pseudobulk**（rds 2.47 GB）；随后同病人×同细胞类型 post/pre 最近邻配对，**3,011 对**，导出 `pairs_pre.bin`/`pairs_delta.bin`（各 435 MB，float32）。
+- 构建训练包 `datasets/atlas-zuominglei/pairs/micro_pairs.npz`（3,011 对 × 36,129 基因）与 symlink 生成目录 `gen_micro`（每个 pair 指向其病人×细胞类型的 M3 列表）。
+- 踩坑：R 导出的基因数 36,137 vs cohort 36,129（尾部多 8 个）→ 截断；`pairs_meta.csv` 带引号 → 用 csv.DictReader；`train_decoder` 要 `pre_pb/pert_pb/ctrl_pb` 为 3D `(n, reps, G)`、`x_ctrl` 为 2D `(n, G)`。
+- 训练（1,000 updates、batch 256、cap 150、min-delta 0.05、留出 P12/P13/P16、prior cellline）正在跑，CPU 100%（单核解析 8,673 个 gen 文件是瓶颈）。
