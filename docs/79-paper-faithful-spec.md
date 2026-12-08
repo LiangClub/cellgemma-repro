@@ -23,6 +23,77 @@
 | E10 | 推理 | T=0.7、max_new_tokens=8192、bf16、M=10 | 2048、M=1–3 | **8192、M=10**（可先 M=3 试跑） | GPU 时间 |
 | E11 | decoder | 13 维、2,619 参数、非对称 MSE α=50、Adam 1e-3、batch 4096、1 epoch | 同（训练时改过 lr/wd/updates） | **回到论文默认**，只保留三处第三方已验证修正（见 §4） | 解码数值 |
 
+
+---
+
+## 0.5 输入定义（先定这个，其余都从它推出）
+
+CellGemma 的输入**只有一段文本**（对话模板包一层），五段拼接，顺序固定：
+
+```
+<bos><|turn>user
+{指令：Table M.2 对应 regime 的原文}
+<空行>
+Drug name: {药名}
+Drug SMILES: {SMILES｜方案臂无 SMILES 时整行省略，并在 QC 里记一笔}
+Concentration: {剂量，必须带单位}
+Drug description: {一句话机制/方案描述}
+Cell name: {细胞类型，如 T cell}
+Cell line description: {背景，如 primary human NSCLC tumor-infiltrating T cells, treatment-naive}
+<空行>
+Source: {该配对 pre 伪 bulk 表达最高的 1,000 个基因，降序，空格分隔}
+<空行>
+Mean Cell Line prediction: {x_base 表达最高的 1,000 个基因，降序}
+<空行>
+Target: <turn|>
+<|turn>model
+```
+
+硬性规则（写进代码断言）：
+
+1. **指令逐字**取自论文 Table M.2（cellline regime）：`Infer the transcriptional shifts in the single-cell sample, using 'Source:' as a reference, upon treatment with the given perturbation under the defined conditions. You are given the mean cell line reactivity prediction in 'Mean Cell Line prediction:' and you need to predict the residual from that mean to the true final expression.`
+2. 基因**只给符号**，不给数值；顺序即「表达量降序」；不足 1,000 就取全部非零。
+3. 所有基因必须在官方 18,238 空间内（见 §1.1），否则抛出 `KeyError`（不静默丢弃）。
+4. `Source` 与 `Mean Cell Line prediction` 各恰好一次；`Target: ` 后为空（模型续写）。
+5. 剂量必须带单位；方案臂（化疗+PD-1）用 `clinical standard dose (platinum doublet; tislelizumab 200 mg q3w)` 这类**可读文本**，不写空。
+6. token 预算：Source-only 实测 ≈4.2k token；加先验句 ≈5.2k；上限 16k，输出 8,192。
+7. 模型**看不到**：患者 ID、细胞数、Group、PEffect2、疗效标签、靶基因、任何数值矩阵。
+
+## 0.6 切分与「群体平均反应基线」的定义
+
+### 0.6.1 切分（三层，互不重叠）
+
+| 层 | 用途 | 规则 |
+|---|---|---|
+| 外层（最终评测） | 只用于报最终数字 | **病人级留出**：P12/P13/P16（15 个条件：3 病人 × 5 细胞类型），任何阶段不参与训练/选参/先验估计 |
+| 内层（训练与选参） | decoder 训练、早停、超参 | 剩余 14 个病人做**病人级 5 折**；每折用 11 训练 / 3 验证；最终模型用全部 14 病人重训一次 |
+| 疗效模块（独立） | 疗效预测 | 17 个有标签且有 Pre 的病人 → LOOCV；外部 GSE343205/GSE207422 只验证不再训 |
+
+配套规则：
+
+- 配对（OT）在**病人 × 细胞类型内部**做，不跨病人，因此不会把测试病人信息带进训练；
+- 先验 Δ̄ 只用训练折病人估计（见 0.6.2）；测试病人评估时用「留一」版本（排除该病人，避免自环）；
+- 同一病人的不同细胞类型视为不同条件，但**切分以病人为单位**，不允许同病人跨折；
+- 报告里所有数字标注切分（`5-fold patient CV` / `holdout P12/P13/P16` / `LOOCV efficacy`）。
+
+### 0.6.2 群体平均反应基线（Δ̄）怎么生成
+
+记号：`D_p,c,g` = 病人 p、细胞类型 c 的配对 δ（Post−Pre，伪 bulk 级，OT 权重 w）。训练病人集合 `T`，留出病人 `p*`。
+
+| 基线 | 定义 | 用途 |
+|---|---|---|
+| `Δ̄_cell(c,g)` | `Σ_{p∈T, p≠p*} Σ_pairs w·D_p,c,g / Σ w` | 先验句 `Mean Cell Line prediction`；`x_base = max(0, pre + Δ̄_cell)` |
+| `Δ̄_global(g)` | `Σ_{p∈T,p≠p*} Σ_{c,pairs} w·D / Σ w` | 评估的 **mean-shift 基线**（`Δ̂ = Δ̄_global`） |
+| `Δ̄_pert` | 本队列只有一种方案，退化为 `Δ̄_global`（文档注明） | 论文四先验之一，不可单独估计 |
+| `meanrev(g)` | 用 Pre 自身回归到队列均值：`Δ̂ = β·(cmean − pre)`，β 在训练折最小二乘 | 阴性对照（证明不是「回均值」在起作用） |
+| `freq(c,g)` | 该细胞类型训练集里「Post 高于 Pre」的基因频率排序 | drug-blind 检索基线 |
+
+评估换算：
+
+- `r_model`、`r_prior`(=Δ̄_cell)、`r_mshift`(=Δ̄_global)、`r_meanrev` 都在**同一 Wilcoxon≥4.2 掩码**上算 Pearson；
+- `NR = (r_model − r_mshift) / (r_upper − r_mshift)`，`r_upper` 用 split-half（Spearman-Brown 校正）；
+- 所有 Δ̄ 都必须「只用训练病人」，测试时留一；**任何用到测试病人真值的 Δ̄ 都算泄漏**，代码里加断言。
+
 ---
 
 ## 1. 数据层
