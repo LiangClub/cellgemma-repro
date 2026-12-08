@@ -1,25 +1,26 @@
 #!/usr/bin/env bash
-# External-cohort two-route evaluation: generation + decoding.
-# Runs inside the `cellgemma` container from /work. Idempotent (skips finished
-# files), so it is safe to re-run after an interruption.
+# External-cohort two-route evaluation: generation + decoding (GPU step).
+# Runs inside the `cellgemma` container from /work. Idempotent (external_gen skips
+# already-finished files), so it is safe to re-run after an interruption.
 #
-# Order of operations is deliberate:
-#   1. gse343205 (129 samples, M=1)  ~1.6 h at 45 s/file
-#   2. gse207422 (24 samples, M=1)   ~18 min  (extra check, do not skip)
-#   3. external_eval for both cohorts, both routes, --n-shuffle 200
-# scRNA is deliberately NOT generated (see docs/96a §5: 0 pre-treatment samples
-# with a positive label => nothing to evaluate).
+# 2026-12-08 20:55 lead ruling: only GSE207422 (24 samples, M=1, ~1 h at 2.5 min/file)
+# is approved once the B track finishes; GSE343205 (129 samples, ~5.4 h) is NOT run
+# because the CPU side already shows a significantly negative result for that cohort.
+#   COHORTS=gse207422        <- default
+#   COHORTS="gse207422 gse343205"   <- only with a fresh, explicit approval from lead
+# scRNA is never generated (docs/96a §5: 2 pre-treatment samples, 0 MPR positives).
 set -euo pipefail
 cd /work
 export PYTHONPATH=/work/code
 
+COHORTS=${COHORTS:-gse207422}
 OUT=runs/final/external
 LOG=$OUT/run.log
 mkdir -p "$OUT"
 
 say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 
-say "=== external run start; marker=$(test -f runs/final/gen_b_hold/_DONE && echo yes || echo NO) ==="
+say "=== external run start; cohorts=[$COHORTS]; marker=$(test -f runs/final/gen_b_hold/_DONE && echo yes || echo NO) ==="
 
 # --- guard: never start while the B track is still writing -------------------
 if [ ! -f runs/final/gen_b_hold/_DONE ]; then
@@ -32,8 +33,8 @@ if [ "${UTIL:-100}" -gt 5 ] 2>/dev/null; then
   exit 4
 fi
 
-# --- 1+2: generation ---------------------------------------------------------
-for COHORT in gse343205 gse207422; do
+# --- 1: generation -----------------------------------------------------------
+for COHORT in $COHORTS; do
   say "--- gen $COHORT (M=1) ---"
   python code/scripts/pipeline/external_gen.py \
     --cohort "$COHORT" \
@@ -45,12 +46,16 @@ for COHORT in gse343205 gse207422; do
   say "--- gen $COHORT done: $(ls "$OUT/$COHORT" | wc -l) files ---"
 done
 
-# --- 3: decoding -------------------------------------------------------------
-for COHORT in gse343205 gse207422; do
+# --- 2: decoding -------------------------------------------------------------
+for COHORT in $COHORTS; do
   say "--- eval $COHORT (R1 all official decoders + R2 final_a) ---"
+  # --pairs must be the 82-condition file: cohort_hold15.npz + the default patient
+  # exclusion leaves 0 conditions and silently makes prior_add == sample.
   python code/scripts/pipeline/external_eval.py \
     --cohort "$COHORT" \
     --gen-dir "$OUT/$COHORT" \
+    --pairs datasets/atlas-zuominglei/pairs/cohort_pairs.npz \
+    --exclude-patients P12,P13,P16 \
     --r1-dirs model/decoders \
     --r2-dirs model/decoders_local/final_a \
     --r1-primary k562 \
@@ -58,7 +63,8 @@ for COHORT in gse343205 gse207422; do
     --xbase-modes prior_add,sample \
     --report-unclamped \
     --out-r1 "reports/route1_external_${COHORT}.json" \
-    --out-r2 "reports/route2_external_${COHORT}.json" 2>&1 | tee -a "$LOG"
+    --out-r2 "reports/route2_external_${COHORT}.json" \
+    --out-cross "reports/cross_external_${COHORT}.json" 2>&1 | tee -a "$LOG"
 done
 
-say "=== external run complete ==="
+say "=== external run complete: $(ls reports/route1_external_*.json 2>/dev/null | tr '\n' ' ') ==="

@@ -136,16 +136,59 @@
 
 原因：GPU 自 06:54 起一直被 gen-runner 的 A/B 内部生成占用（A-train 67 条 → B-hold 55 条），lead 已于 17:37 明确「外部队列生成优先级下调，先别启动」。因此 §5.2 的表格**保持空表**，等待 §10 的命令执行后填写；**不得用任何代理数字冒充端到端结果**。
 
-### 5.2 待填表（跑完后按此填）
+### 5.1.1 端到端演练（**合成列表**，2026-12-08，CPU-only，不是结果）
 
-| 路线/臂 | `auc_imm4_pred` [CI] | `auc_imm4_resid` [CI] | `auc_imm4_listed` | `cov_listed` | `sign_agreement`(unclamped) | 判定 |
-|---|---|---|---|---|---|---|
-| R1 `k562` | — | — | — | — | — | 待执行 |
-| R1 `tahoe` | — | — | — | — | — | 待执行 |
-| R1 内部最优臂（`--select-best-from`） | — | — | — | — | — | 待执行 |
-| R2 `final_a` | — | — | — | — | — | 待执行 |
+放行前用合成 token 文件把整条链路跑了一遍，目的只有一个：确认明早 GPU 放开后一次跑通。**列表由 `external_synth_gen.py` 生成（每样本 top-1000，前 60% 标 `+`、其余标 `-`，再打乱），与模型输出无关，AUC 数值无任何解释意义。**
 
-生成质量同样待填：文件数 / 24（或 129）、退化（`< 200` 项）文件数、`n_items` 中位数。
+```
+# 生成 + 评估（容器内，无一比特 GPU）
+python code/scripts/pipeline/external_synth_gen.py --prompts reports/external_prompts/gse207422/prompts.jsonl \
+    --out reports/_dryrun/gen_gse207422
+python code/scripts/pipeline/external_eval.py --cohort gse207422 \
+    --gen-dir reports/_dryrun/gen_gse207422 --pairs datasets/atlas-zuominglei/pairs/cohort_pairs.npz \
+    --xbase-modes prior_add,sample --report-unclamped --n-shuffle 50 \
+    --out-r1 reports/_dryrun/route1_gse207422.json --out-r2 reports/_dryrun/route2_gse207422.json
+```
+
+演练结果：R1 13 臂 × 2 个 x_base 模式 + 3 个 `@unclamped` 块、R2 3 块、`route_comparison`(basis=`unclamped`) 全部生成，审计 **0 个问题**（字段齐全、`n_conds=67/82`、`n_matched=17,676`、`n_items=1000`、`n_unknown=0`）。
+
+**数值自检（这是演练真正的价值）**：GSE207422 全 24 例、`k562` 块的 `auc_imm4_base = 0.8296`，与 `reports/prior_baseline_external.json` 的 **0.830 [0.655, 0.968]** 一致 ⇒ 先验 Δ̄ 与基因映射在端到端路径上与 CPU 基线同源，不是两套口径。（GSE343205 演练只取前 24 例 `--limit 24`、其中 MPR 4，基线 0.6375 ≠ 0.702 属子集效应，正式跑仍用全 129 例。）
+
+演练暴露并已修掉的 4 个真实缺陷（**都是"会静默给出错误数字"的那类**）：
+
+| # | 缺陷 | 修法 |
+|---|---|---|
+| 1 | `--pairs` 默认指向 `cohort_hold15.npz`，而默认排除 P12/P13/P16 恰好把这 15 条全排除 → Δ̄ 全 0，`prior_add` 与 `sample` 输出**完全相同**（看起来像"先验无用"，实际是没测） | 默认改 `cohort_pairs.npz`(82 条)；`n_conds==0` 或 `n_matched==0` 直接 FATAL 退出 rc=2 |
+| 2 | `n_unknown` 原定义是「δ 被 clamp 成 0 的基因数」，把"模型输出了不在 18,238 的 token"与"符号冲突被压成 0"混为一谈；而解析阶段已把不可映射基因丢弃，根本数不到 | 解析期单独累计 `n_unmappable`；块内分别报 `n_unknown`(真不可解码) 与 `n_zero`(映射到但 δ=0) |
+| 3 | gen 目录为空时 `print` 用 `:.0f` 格式化 `None` → 解码途中 TypeError；且会把 0 条列表当"AUC 0.500"报出去 | None-safe 格式化；`generated.files==0` 直接 rc=2 并提示"这是 GPU 步骤，不能报假 0.5" |
+| 4 | 判定所需字段缺失：没有残差化 AUC、没有 Δ(base) 的配对 CI、没有 listed 视图与覆盖率 | 新增 §5.2 列出的四个字段 |
+
+### 5.2 字段契约（**名字已固定，填表时不许改名**）
+
+以下 7 个字段直接决定 §2.3 的判定，`external_eval.py` 已按此名输出；`docs/96`、`reports/route*_external_*.json` 与给 lead 的汇报必须用同一套名字，避免出现"两份口径不同"的 AUC。
+
+| 字段（JSON key） | 定义 | 统计口径 | 判定用途 |
+|---|---|---|---|
+| `n_items` | 该样本解析出的可解码列表项数（去重、且在 18,238 内） | 每样本 → 取中位 | 生成质量；`< args.min_items`(200) 记为退化 |
+| `n_hits` | δ≠0 的列表项数 | 中位 | 解码覆盖率（clamp 下会把冲突项压成 0，故 `n_hits ≤ n_items`） |
+| `n_unknown` | **模型输出、但不在 18,238 基因表**的 token 数（如 `B2M`/`HLA-A`/`HLA-B`/`TAP1`/`PSMB8`） | 中位 + 合计 | 可解码率必须与结果同报（lead 已要求 A/B 轨同步采用） |
+| `auc_imm4_pred` | 免疫四件套复合位移的 MPR AUC（预测表达 = x_base+δ，签名基因取 **all** 视图，未列为 0） | 1000 次 bootstrap CI | A1 的起点 |
+| `auc_imm4_base` | 同一复合分、但用 **B-signature 先验基线**（`X_i+Δ̄`，无 decoder） | 同上 | A1/A2 的对照；**必须≈0.830（GSE207422）/0.702（GSE343205 全 129 例）**，否则说明先验或映射接错了 |
+| `auc_imm4_resid` | 把 `auc_imm4_pred` 对 `auc_imm4_base` 做线性残差化后的 AUC（bootstrap 内重新拟合） | CI 同上 | A1 的主判据；**只能与残差化零分布比（0.53–0.57），不能默认 0.5** |
+| `delta_auc_vs_base` | `auc_imm4_pred − auc_imm4_base` 的配对 bootstrap 差 | 1000 次配对重采样 CI | A2：CI 不含 0 才算有增量 |
+| `auc_imm4_listed` / `cov_listed` | 只在**该样本列表内的**签名基因上算的复合分 AUC / 覆盖率 | 均值 | 透明性：覆盖率 0.08–0.11 时该数不可解释，禁止单独引用 |
+
+### 5.3 待填表（跑完后按 §5.2 字段填，不改名）
+
+| 路线/臂 | `n_items` | `n_hits` | `n_unknown` | `auc_imm4_pred` [CI] | `auc_imm4_base` [CI] | `auc_imm4_resid` [CI] | `delta_auc_vs_base` [CI] | `sign_agreement`(unclamped) | 判定 |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 `k562` | — | — | — | — | — | — | — | — | 待执行 |
+| R1 `tahoe` | — | — | — | — | — | — | — | — | 待执行 |
+| R1 内部最优臂（`--select-best-from`） | — | — | — | — | — | — | — | — | 待执行 |
+| R2 `final_a` | — | — | — | — | — | — | — | — | 待执行 |
+
+另报：生成文件数 / 24、退化文件数（`n_items<200`）、`n_unknown` 合计、`x_base_mode`（主口径 `prior_add`，敏感性 `sample` 单列）。
+
 
 ### 5.3 双路线一致性（H4）
 
@@ -179,6 +222,17 @@
 ### 6.3 尚未判定的部分
 
 R1/R2 的**端到端**（Stage-1 生成列表 → 解码）没有数据，故 §0 的"R1/R2 端到端"列只能写"未执行"。这不是"没问题"，是**没测**。§10 给出恢复路径。
+
+**放行后的判定挂点（照此执行，不临场改规则）**：
+
+1. 先看 `common.generated`：`files` 必须 = 24；`degenerate`（`n_items<200`）>0 要在表下注明；`n_unknown_total` 与 `n_hits` 一起报。
+2. 再看 `auc_imm4_base`：**24 例必须 ≈0.830**。不等就说明 `--pairs`/`--exclude-patients`/基因映射接错了，**停下修管道**，不允许继续解释 AUC。
+3. A1：`auc_imm4_resid` 的 CI 下界 > 残差化零分布（GSE207422 约 0.52–0.54，取自 `external_baseline_analysis_gse207422.json`）的 97.5 分位，且优于三基线；
+4. A2：`delta_auc_vs_base` 的 CI 不含 0；
+5. A3：`auc_imm4_pred` 超出 200 次 `null_gene` 与 `shuffle_ord` 两条零分布的 95 分位（**两条都要**，§4 已显示 `shuffle_ord` 会被"免疫热肿瘤"混淆）；
+6. A4：`n_mpr ≥ 4`（本队列 9，满足）。
+7. 任一条不满足 → §0 写「无可证增量」，并注明是"打平"（GSE207422 的预期）还是"显著劣于"（GSE343205 的情形）。**禁止**"趋势/接近显著/方向一致"。
+8. `route_comparison`（H4）单独一节：`basis` 必须是 `unclamped`，报 `sign_agreement_mean` 与其 derangement 零分布 `z`；若 `sign_agreement_mean ≈ 1.0` 说明 δ 仍被 clamp，结论作废。
 
 ---
 

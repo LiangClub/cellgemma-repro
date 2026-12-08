@@ -1,0 +1,879 @@
+{
+  "generated_at": "2026-12-08T13:31:46",
+  "script_sha256": "fa088a4dc2fe0a2650b2a472fbf5dcfefc87dddd1b21145bdfb37457674630a0",
+  "inputs": {
+    "pairs": "datasets/atlas-zuominglei/pairs/cohort_hold15.npz",
+    "prior_from": "datasets/atlas-zuominglei/pairs/cohort_train67.npz",
+    "gen_dir": "runs/final/gen_a_hold",
+    "cond_for_x_base": "P12__Epithelial",
+    "deg": "/work/datasets/atlas-zuominglei/micro_pb/degs_holdout.csv",
+    "n_conditions_with_lists": 15
+  },
+  "a_rank_sensitivity": {
+    "grid": {
+      "main": {
+        "decoder_path": "model/decoders_local/final_a_v2",
+        "per_gene_delta_by_rank": {
+          "CTSS": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "FAF1": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "ZBTB16": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "RALGAPA1": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "LRRC36": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "RHOA": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "COL21A1": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "INPP5F": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "AGER": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "LRRK2": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          }
+        },
+        "ranks": [
+          1,
+          10,
+          50,
+          150
+        ],
+        "spread_mean": 0.0,
+        "spread_max": 0.0,
+        "spearman_rank_vs_delta_mean": NaN,
+        "delta_at_n_up_150": 0.0,
+        "delta_at_n_up_300": 0.0
+      },
+      "cap0": {
+        "decoder_path": "model/decoders_local/final_a_v2_cap0",
+        "per_gene_delta_by_rank": {
+          "CTSS": {
+            "1": 0.013286368921399117,
+            "10": 0.013144942000508308,
+            "50": 0.012516336515545845,
+            "150": 0.010944860056042671
+          },
+          "FAF1": {
+            "1": 0.013765545561909676,
+            "10": 0.013624103739857674,
+            "50": 0.01299549825489521,
+            "150": 0.011424021795392036
+          },
+          "ZBTB16": {
+            "1": 0.013385551050305367,
+            "10": 0.013244109228253365,
+            "50": 0.012615503743290901,
+            "150": 0.011044027283787727
+          },
+          "RALGAPA1": {
+            "1": 0.014192299917340279,
+            "10": 0.014065252617001534,
+            "50": 0.013500558212399483,
+            "150": 0.012077825143933296
+          },
+          "LRRC36": {
+            "1": 0.014454396441578865,
+            "10": 0.014327334240078926,
+            "50": 0.01376265473663807,
+            "150": 0.012350963428616524
+          },
+          "RHOA": {
+            "1": 0.0078804362565279,
+            "10": 0.007657082285732031,
+            "50": 0.006664456333965063,
+            "150": 0.004370199050754309
+          },
+          "COL21A1": {
+            "1": 0.014485524967312813,
+            "10": 0.014358492568135262,
+            "50": 0.013793813064694405,
+            "150": 0.01238212175667286
+          },
+          "INPP5F": {
+            "1": 0.013952227309346199,
+            "10": 0.013809116557240486,
+            "50": 0.013194398954510689,
+            "150": 0.01177162118256092
+          },
+          "AGER": {
+            "1": 0.014582248404622078,
+            "10": 0.014455171301960945,
+            "50": 0.013890506699681282,
+            "150": 0.012530835345387459
+          },
+          "LRRK2": {
+            "1": 0.013932259753346443,
+            "10": 0.013789163902401924,
+            "50": 0.013156132772564888,
+            "150": 0.011733340099453926
+          }
+        },
+        "ranks": [
+          1,
+          10,
+          50,
+          150
+        ],
+        "spread_mean": 0.0023287043441087008,
+        "spread_max": 0.003510237205773592,
+        "spearman_rank_vs_delta_mean": -1.0,
+        "delta_at_n_up_150": 0.0,
+        "delta_at_n_up_300": 0.0
+      },
+      "e6": {
+        "decoder_path": "model/decoders_local/final_a_v2_e6",
+        "per_gene_delta_by_rank": {
+          "CTSS": {
+            "1": 0.04223132133483887,
+            "10": 0.03955298662185669,
+            "50": 0.03417500853538513,
+            "150": 0.04435858130455017
+          },
+          "FAF1": {
+            "1": 0.04178537428379059,
+            "10": 0.039273589849472046,
+            "50": 0.033713847398757935,
+            "150": 0.043846845626831055
+          },
+          "ZBTB16": {
+            "1": 0.0420069545507431,
+            "10": 0.03949515521526337,
+            "50": 0.03402939438819885,
+            "150": 0.04425381124019623
+          },
+          "RALGAPA1": {
+            "1": 0.04155559837818146,
+            "10": 0.03906907141208649,
+            "50": 0.0336981862783432,
+            "150": 0.04295913875102997
+          },
+          "LRRC36": {
+            "1": 0.04147903621196747,
+            "10": 0.03912472724914551,
+            "50": 0.03379364311695099,
+            "150": 0.04231266677379608
+          },
+          "RHOA": {
+            "1": 0.04740561544895172,
+            "10": 0.04333581030368805,
+            "50": 0.03234891593456268,
+            "150": 0.04614606499671936
+          },
+          "COL21A1": {
+            "1": 0.041497573256492615,
+            "10": 0.039157092571258545,
+            "50": 0.033831849694252014,
+            "150": 0.04223582148551941
+          },
+          "INPP5F": {
+            "1": 0.041681259870529175,
+            "10": 0.03916947543621063,
+            "50": 0.033700257539749146,
+            "150": 0.04343879222869873
+          },
+          "AGER": {
+            "1": 0.04165378212928772,
+            "10": 0.03928889334201813,
+            "50": 0.033950433135032654,
+            "150": 0.04194283485412598
+          },
+          "LRRK2": {
+            "1": 0.04169219732284546,
+            "10": 0.039180412888526917,
+            "50": 0.033701688051223755,
+            "150": 0.043481647968292236
+          }
+        },
+        "ranks": [
+          1,
+          10,
+          50,
+          150
+        ],
+        "spread_mean": 0.009929253160953522,
+        "spread_max": 0.015056699514389038,
+        "spearman_rank_vs_delta_mean": 0.13999999999999999,
+        "delta_at_n_up_150": 0.0,
+        "delta_at_n_up_300": 0.0
+      },
+      "e15": {
+        "decoder_path": "model/decoders_local/final_a_v2_e15",
+        "per_gene_delta_by_rank": {
+          "CTSS": {
+            "1": 0.004742459859699011,
+            "10": 0.003406287869438529,
+            "50": 0.0009620205964893103,
+            "150": 0.004360841121524572
+          },
+          "FAF1": {
+            "1": 0.00549280783161521,
+            "10": 0.004158230032771826,
+            "50": 0.0020760612096637487,
+            "150": 0.003815160831436515
+          },
+          "ZBTB16": {
+            "1": 0.004895539488643408,
+            "10": 0.003514082869514823,
+            "50": 0.0011925564613193274,
+            "150": 0.004247890319675207
+          },
+          "RALGAPA1": {
+            "1": 0.006134481634944677,
+            "10": 0.005105154123157263,
+            "50": 0.0030933634843677282,
+            "150": 0.0035834626760333776
+          },
+          "LRRC36": {
+            "1": 0.006586344446986914,
+            "10": 0.005794750060886145,
+            "50": 0.0040351166389882565,
+            "150": 0.003492669900879264
+          },
+          "RHOA": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "COL21A1": {
+            "1": 0.006640048231929541,
+            "10": 0.005876721348613501,
+            "50": 0.004140706267207861,
+            "150": 0.003481881460174918
+          },
+          "INPP5F": {
+            "1": 0.005792276468127966,
+            "10": 0.004593492951244116,
+            "50": 0.0024912224616855383,
+            "150": 0.003650815924629569
+          },
+          "AGER": {
+            "1": 0.006963910069316626,
+            "10": 0.006187738385051489,
+            "50": 0.004471035208553076,
+            "150": 0.003457160433754325
+          },
+          "LRRK2": {
+            "1": 0.0057608201168477535,
+            "10": 0.004547805991023779,
+            "50": 0.002447636565193534,
+            "150": 0.0036568359937518835
+          }
+        },
+        "ranks": [
+          1,
+          10,
+          50,
+          150
+        ],
+        "spread_mean": 0.003031411557458341,
+        "spread_max": 0.0037804392632097006,
+        "spearman_rank_vs_delta_mean": -0.7777777777777778,
+        "delta_at_n_up_150": 0.0,
+        "delta_at_n_up_300": 0.0
+      },
+      "k562": {
+        "decoder_path": "model/decoders_local/final_a_v2_k562",
+        "per_gene_delta_by_rank": {
+          "CTSS": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "FAF1": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "ZBTB16": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "RALGAPA1": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "LRRC36": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "RHOA": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "COL21A1": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "INPP5F": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "AGER": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          },
+          "LRRK2": {
+            "1": 0.0,
+            "10": 0.0,
+            "50": 0.0,
+            "150": 0.0
+          }
+        },
+        "ranks": [
+          1,
+          10,
+          50,
+          150
+        ],
+        "spread_mean": 0.0,
+        "spread_max": 0.0,
+        "spearman_rank_vs_delta_mean": NaN,
+        "delta_at_n_up_150": 0.0,
+        "delta_at_n_up_300": 0.0
+      }
+    },
+    "n_total_genes_per_list": 150,
+    "targets": [
+      "CTSS",
+      "FAF1",
+      "ZBTB16",
+      "RALGAPA1",
+      "LRRC36",
+      "RHOA",
+      "COL21A1",
+      "INPP5F",
+      "AGER",
+      "LRRK2"
+    ]
+  },
+  "b_rank_scope": {
+    "rows": [
+      {
+        "cond_id": "P12__Bcell",
+        "n_listed": 5834,
+        "n_listed_median_raw": 4058,
+        "n_listed_median_dedup": 3142,
+        "r_sign": 0.1407347343240587,
+        "r_all": 0.07143700512894721,
+        "delta_all_minus_sign": -0.06929772919511148
+      },
+      {
+        "cond_id": "P12__Epithelial",
+        "n_listed": 5814,
+        "n_listed_median_raw": 4040,
+        "n_listed_median_dedup": 2720,
+        "r_sign": 0.24932425017285703,
+        "r_all": 0.1682788076184752,
+        "delta_all_minus_sign": -0.08104544255438184
+      },
+      {
+        "cond_id": "P12__Myeloid",
+        "n_listed": 1971,
+        "n_listed_median_raw": 713,
+        "n_listed_median_dedup": 602,
+        "r_sign": 0.2930618130894605,
+        "r_all": 0.29202036469036474,
+        "delta_all_minus_sign": -0.0010414483990957568
+      },
+      {
+        "cond_id": "P12__Stromal",
+        "n_listed": 1454,
+        "n_listed_median_raw": 673,
+        "n_listed_median_dedup": 579,
+        "r_sign": 0.539771960022405,
+        "r_all": 0.539771960022405,
+        "delta_all_minus_sign": 0.0
+      },
+      {
+        "cond_id": "P12__Tcell",
+        "n_listed": 2388,
+        "n_listed_median_raw": 4055,
+        "n_listed_median_dedup": 1654,
+        "r_sign": 0.20880310528668178,
+        "r_all": 0.20880310528668178,
+        "delta_all_minus_sign": 0.0
+      },
+      {
+        "cond_id": "P13__Bcell",
+        "n_listed": 4395,
+        "n_listed_median_raw": 4049,
+        "n_listed_median_dedup": 2542,
+        "r_sign": 0.173722251780546,
+        "r_all": 0.17302407888501192,
+        "delta_all_minus_sign": -0.0006981728955340882
+      },
+      {
+        "cond_id": "P13__Epithelial",
+        "n_listed": 4579,
+        "n_listed_median_raw": 4040,
+        "n_listed_median_dedup": 2853,
+        "r_sign": 0.06716691627612748,
+        "r_all": -0.00993627204535197,
+        "delta_all_minus_sign": -0.07710318832147944
+      },
+      {
+        "cond_id": "P13__Myeloid",
+        "n_listed": 2281,
+        "n_listed_median_raw": 3226,
+        "n_listed_median_dedup": 1620,
+        "r_sign": 0.23707652146264718,
+        "r_all": 0.23707652146264718,
+        "delta_all_minus_sign": 0.0
+      },
+      {
+        "cond_id": "P13__Stromal",
+        "n_listed": 1863,
+        "n_listed_median_raw": 1507,
+        "n_listed_median_dedup": 1003,
+        "r_sign": 0.1925495830815603,
+        "r_all": 0.1925495830815603,
+        "delta_all_minus_sign": 0.0
+      },
+      {
+        "cond_id": "P13__Tcell",
+        "n_listed": 2278,
+        "n_listed_median_raw": 4084,
+        "n_listed_median_dedup": 1651,
+        "r_sign": 0.26453528864922615,
+        "r_all": 0.26453528864922615,
+        "delta_all_minus_sign": 0.0
+      },
+      {
+        "cond_id": "P16__Bcell",
+        "n_listed": 3246,
+        "n_listed_median_raw": 4069,
+        "n_listed_median_dedup": 2089,
+        "r_sign": 0.10663829570148624,
+        "r_all": 0.10608017762971061,
+        "delta_all_minus_sign": -0.0005581180717756234
+      },
+      {
+        "cond_id": "P16__Epithelial",
+        "n_listed": 6801,
+        "n_listed_median_raw": 4017,
+        "n_listed_median_dedup": 3278,
+        "r_sign": -0.020693434209729515,
+        "r_all": 0.008708559067071539,
+        "delta_all_minus_sign": 0.029401993276801056
+      },
+      {
+        "cond_id": "P16__Myeloid",
+        "n_listed": 4538,
+        "n_listed_median_raw": 4048,
+        "n_listed_median_dedup": 2243,
+        "r_sign": -0.1423227336924889,
+        "r_all": -0.1458850628175294,
+        "delta_all_minus_sign": -0.003562329125040481
+      },
+      {
+        "cond_id": "P16__Stromal",
+        "n_listed": 2912,
+        "n_listed_median_raw": 4077,
+        "n_listed_median_dedup": 1595,
+        "r_sign": 0.03790361014102599,
+        "r_all": 0.03785195437707873,
+        "delta_all_minus_sign": -5.1655763947257294e-05
+      },
+      {
+        "cond_id": "P16__Tcell",
+        "n_listed": 2441,
+        "n_listed_median_raw": 4084,
+        "n_listed_median_dedup": 1754,
+        "r_sign": -0.1693800130683207,
+        "r_all": -0.1693800130683207,
+        "delta_all_minus_sign": 0.0
+      }
+    ],
+    "dedupe": [
+      {
+        "cond_id": "P12__Bcell",
+        "n_listed_median_raw": 4058,
+        "n_listed_median_dedup": 3142,
+        "dup_frac": 0.22572695909314933,
+        "list_sizes_dedup": [
+          3142,
+          3251,
+          2999
+        ]
+      },
+      {
+        "cond_id": "P12__Epithelial",
+        "n_listed_median_raw": 4040,
+        "n_listed_median_dedup": 2720,
+        "dup_frac": 0.3267326732673267,
+        "list_sizes_dedup": [
+          2199,
+          2720,
+          2858
+        ]
+      },
+      {
+        "cond_id": "P12__Myeloid",
+        "n_listed_median_raw": 713,
+        "n_listed_median_dedup": 602,
+        "dup_frac": 0.15568022440392704,
+        "list_sizes_dedup": [
+          538,
+          602,
+          1550
+        ]
+      },
+      {
+        "cond_id": "P12__Stromal",
+        "n_listed_median_raw": 673,
+        "n_listed_median_dedup": 579,
+        "dup_frac": 0.13967310549777112,
+        "list_sizes_dedup": [
+          579,
+          494,
+          986
+        ]
+      },
+      {
+        "cond_id": "P12__Tcell",
+        "n_listed_median_raw": 4055,
+        "n_listed_median_dedup": 1654,
+        "dup_frac": 0.5921085080147965,
+        "list_sizes_dedup": [
+          1727,
+          1654,
+          1572
+        ]
+      },
+      {
+        "cond_id": "P13__Bcell",
+        "n_listed_median_raw": 4049,
+        "n_listed_median_dedup": 2542,
+        "dup_frac": 0.3721906643615708,
+        "list_sizes_dedup": [
+          2542,
+          2656,
+          2041
+        ]
+      },
+      {
+        "cond_id": "P13__Epithelial",
+        "n_listed_median_raw": 4040,
+        "n_listed_median_dedup": 2853,
+        "dup_frac": 0.29381188118811885,
+        "list_sizes_dedup": [
+          2853,
+          2829,
+          2926
+        ]
+      },
+      {
+        "cond_id": "P13__Myeloid",
+        "n_listed_median_raw": 3226,
+        "n_listed_median_dedup": 1620,
+        "dup_frac": 0.49783013019218847,
+        "list_sizes_dedup": [
+          1673,
+          984,
+          1620
+        ]
+      },
+      {
+        "cond_id": "P13__Stromal",
+        "n_listed_median_raw": 1507,
+        "n_listed_median_dedup": 1003,
+        "dup_frac": 0.3344392833443929,
+        "list_sizes_dedup": [
+          1003,
+          762,
+          1500
+        ]
+      },
+      {
+        "cond_id": "P13__Tcell",
+        "n_listed_median_raw": 4084,
+        "n_listed_median_dedup": 1651,
+        "dup_frac": 0.5957394711067581,
+        "list_sizes_dedup": [
+          1651,
+          1710,
+          651
+        ]
+      },
+      {
+        "cond_id": "P16__Bcell",
+        "n_listed_median_raw": 4069,
+        "n_listed_median_dedup": 2089,
+        "dup_frac": 0.48660604571147703,
+        "list_sizes_dedup": [
+          2141,
+          2089,
+          1731
+        ]
+      },
+      {
+        "cond_id": "P16__Epithelial",
+        "n_listed_median_raw": 4017,
+        "n_listed_median_dedup": 3278,
+        "dup_frac": 0.18396813542444612,
+        "list_sizes_dedup": [
+          2975,
+          3278,
+          3475
+        ]
+      },
+      {
+        "cond_id": "P16__Myeloid",
+        "n_listed_median_raw": 4048,
+        "n_listed_median_dedup": 2243,
+        "dup_frac": 0.445899209486166,
+        "list_sizes_dedup": [
+          2243,
+          2484,
+          1242
+        ]
+      },
+      {
+        "cond_id": "P16__Stromal",
+        "n_listed_median_raw": 4077,
+        "n_listed_median_dedup": 1595,
+        "dup_frac": 0.6087809663968604,
+        "list_sizes_dedup": [
+          844,
+          1595,
+          2284
+        ]
+      },
+      {
+        "cond_id": "P16__Tcell",
+        "n_listed_median_raw": 4084,
+        "n_listed_median_dedup": 1754,
+        "dup_frac": 0.5705190989226249,
+        "list_sizes_dedup": [
+          1646,
+          1754,
+          1766
+        ]
+      }
+    ],
+    "n_listed_median_raw_over_dedup": 1.7609390971672156,
+    "mean_r_sign": 0.14525947660116956,
+    "mean_r_all": 0.13166240386453187,
+    "mean_delta_all_minus_sign": -0.01359707273663766,
+    "n": 15
+  },
+  "c_cap_effect": {
+    "cap": 150,
+    "n_lists": 45,
+    "list_size": {
+      "median": 4043.0,
+      "mean": 3251.133333333333,
+      "p10": 821.4000000000001,
+      "p90": 4085.0
+    },
+    "n_up_full": {
+      "median": 3226.0,
+      "mean": 2792.5777777777776
+    },
+    "n_down_full": {
+      "median": 1.0,
+      "mean": 458.55555555555554
+    },
+    "frac_lists_n_up_gt_cap": 1.0,
+    "frac_lists_n_down_gt_cap": 0.24444444444444444,
+    "rows_full": 146301,
+    "rows_capped": 8727,
+    "rows_ratio_full_over_capped": 16.764180130629082,
+    "frac_ranks_gt_cap": 0.9403490065002973,
+    "max_rank_seen": 4089,
+    "architecture_check_grid_n_up": 300,
+    "note": "architecture_checks() 用 n_up=n_down=300、rank 1..300 的网格；cap150 训练时 rank 不超过 150、n_up/n_down 不超过 150，网格本身是外推"
+  },
+  "d_amplitude": {
+    "main": {
+      "decoder_path": "model/decoders_local/final_a_v2",
+      "mean_abs_delta_hat": 0.1596745837451586,
+      "mean_abs_true_delta": 0.07980084392629523,
+      "amplitude_ratio_model_over_true": 2.000913472702563,
+      "train_summary": {
+        "rows": 13192,
+        "epochs": 1,
+        "batch": 4096,
+        "lr": 0.001,
+        "alpha": 50.0,
+        "cap": 150,
+        "val_r": 0.0,
+        "val_rmse": NaN,
+        "n_params": 2645,
+        "architecture_checks": {
+          "rank_range": 0.11586738377809525,
+          "sign_effect": 0.0004137754440307617
+        }
+      },
+      "steps_per_epoch_est": 3.220703125,
+      "steps_total_est": 3.220703125,
+      "note": "rank_range 以 δ 为单位，和模型自身幅度成正比；欠拟合模型整体幅度偏小，rank_range 会随之变小。看 rank_range/mean|δ̂| 归一化后再比官方 1.44-4.21。",
+      "rank_range": 0.11586738377809525,
+      "rank_range_over_mean_abs_delta": 0.7256470069339285
+    },
+    "cap0": {
+      "decoder_path": "model/decoders_local/final_a_v2_cap0",
+      "mean_abs_delta_hat": 0.0017842742958558975,
+      "mean_abs_true_delta": 0.07980084392629523,
+      "amplitude_ratio_model_over_true": 0.022359090556784953,
+      "train_summary": {
+        "rows": 125580,
+        "epochs": 1,
+        "batch": 4096,
+        "lr": 0.001,
+        "alpha": 50.0,
+        "cap": 0,
+        "val_r": 0.0,
+        "val_rmse": NaN,
+        "n_params": 2645,
+        "architecture_checks": {
+          "rank_range": 0.0038781315088272095,
+          "sign_effect": 0.007576540112495422
+        }
+      },
+      "steps_per_epoch_est": 30.6591796875,
+      "steps_total_est": 30.6591796875,
+      "note": "rank_range 以 δ 为单位，和模型自身幅度成正比；欠拟合模型整体幅度偏小，rank_range 会随之变小。看 rank_range/mean|δ̂| 归一化后再比官方 1.44-4.21。",
+      "rank_range": 0.0038781315088272095,
+      "rank_range_over_mean_abs_delta": 2.1735063481183596
+    },
+    "e6": {
+      "decoder_path": "model/decoders_local/final_a_v2_e6",
+      "mean_abs_delta_hat": 0.15592800010104427,
+      "mean_abs_true_delta": 0.07980084392629523,
+      "amplitude_ratio_model_over_true": 1.9539642994886213,
+      "train_summary": {
+        "rows": 13192,
+        "epochs": 6,
+        "batch": 4096,
+        "lr": 0.001,
+        "alpha": 50.0,
+        "cap": 150,
+        "val_r": 0.0,
+        "val_rmse": NaN,
+        "n_params": 2645,
+        "architecture_checks": {
+          "rank_range": 0.05990849435329437,
+          "sign_effect": 0.011107116937637329
+        }
+      },
+      "steps_per_epoch_est": 3.220703125,
+      "steps_total_est": 19.32421875,
+      "note": "rank_range 以 δ 为单位，和模型自身幅度成正比；欠拟合模型整体幅度偏小，rank_range 会随之变小。看 rank_range/mean|δ̂| 归一化后再比官方 1.44-4.21。",
+      "rank_range": 0.05990849435329437,
+      "rank_range_over_mean_abs_delta": 0.3842061356169036
+    },
+    "e15": {
+      "decoder_path": "model/decoders_local/final_a_v2_e15",
+      "mean_abs_delta_hat": 0.07884255016124199,
+      "mean_abs_true_delta": 0.07980084392629523,
+      "amplitude_ratio_model_over_true": 0.9879914331991485,
+      "train_summary": {
+        "rows": 13192,
+        "epochs": 15,
+        "batch": 4096,
+        "lr": 0.001,
+        "alpha": 50.0,
+        "cap": 150,
+        "val_r": 0.0,
+        "val_rmse": NaN,
+        "n_params": 2645,
+        "architecture_checks": {
+          "rank_range": 0.028452716767787933,
+          "sign_effect": 0.005389072000980377
+        }
+      },
+      "steps_per_epoch_est": 3.220703125,
+      "steps_total_est": 48.310546875,
+      "note": "rank_range 以 δ 为单位，和模型自身幅度成正比；欠拟合模型整体幅度偏小，rank_range 会随之变小。看 rank_range/mean|δ̂| 归一化后再比官方 1.44-4.21。",
+      "rank_range": 0.028452716767787933,
+      "rank_range_over_mean_abs_delta": 0.3608802189883367
+    },
+    "k562": {
+      "decoder_path": "model/decoders_local/final_a_v2_k562",
+      "mean_abs_delta_hat": 0.004318854898618744,
+      "mean_abs_true_delta": 0.07980084392629523,
+      "amplitude_ratio_model_over_true": 0.05412041635308615,
+      "train_summary": {
+        "rows": 13192,
+        "epochs": 1,
+        "batch": 4096,
+        "lr": 0.001,
+        "alpha": 50.0,
+        "cap": 150,
+        "val_r": 0.0,
+        "val_rmse": NaN,
+        "n_params": 2645,
+        "architecture_checks": {
+          "rank_range": 0.006696954369544983,
+          "sign_effect": 0.011034682393074036
+        }
+      },
+      "steps_per_epoch_est": 3.220703125,
+      "steps_total_est": 3.220703125,
+      "note": "rank_range 以 δ 为单位，和模型自身幅度成正比；欠拟合模型整体幅度偏小，rank_range 会随之变小。看 rank_range/mean|δ̂| 归一化后再比官方 1.44-4.21。",
+      "rank_range": 0.006696954369544983,
+      "rank_range_over_mean_abs_delta": 1.5506319445200167
+    }
+  }
+}

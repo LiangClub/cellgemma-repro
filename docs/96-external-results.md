@@ -124,8 +124,10 @@ decoder 路线在外部"有增量"当且仅当同时满足：
 
 ## 8. 待填清单（GPU 阶段）
 
-- [ ] `external_gen.py --cohort gse343205`（129 例，≈1.6 h）
-- [ ] `external_gen.py --cohort gse207422`（24 例，≈18 min）
-- [ ] `external_eval.py` 双队列 × 双路线（含 `--n-shuffle 200` 的随机列表基线）
-- [ ] B-clinical 基线（CPU，可并行）
-- [ ] 把 §0/§6 的占位替换为实测值 + 逐样本表
+**2026-12-08 20:55 lead 裁决**：只批准 **GSE207422 的 24 例 M=1**（≈1 h，2.5 min/条）；GSE343205 的 129 例**不跑**（CPU 侧已是显著负结果，见 `docs/96b` §6.1）。链路已用合成列表做过 CPU 演练并修掉 4 个接线缺陷，字段名固定为 `n_items / n_hits / n_unknown / auc_imm4_pred / auc_imm4_base / auc_imm4_resid / delta_auc_vs_base`（契约见 `docs/96b` §5.2，判定挂点见 §6.3）。
+
+- [x] `external_gen.py --cohort gse207422` — 未执行（等放行）
+- [ ] `external_eval.py --cohort gse207422`（R1 13 臂 + R2 `final_a`，`--n-shuffle 200`，`--xbase-modes prior_add,sample --report-unclamped`）
+- [x] B-clinical / B-signature / B-random-list 基线（CPU，已完成，见 `docs/96b` §4）
+- [ ] 把 §0/§6 的占位替换为实测值 + 逐样本表（`auc_imm4_base` 必须 ≈0.830 才继续）
+- [ ] `external_run.sh` 已按新裁决改为默认只跑 `gse207422`，并保留 `gen_b_hold/_DONE` 与 GPU 空闲双守卫

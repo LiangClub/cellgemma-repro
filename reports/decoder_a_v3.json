@@ -1,0 +1,2390 @@
+{
+  "track": "A",
+  "gen_fingerprint": {
+    "algorithm": "sha256",
+    "n_files": 45,
+    "n_conditions": 15,
+    "aggregate": "039a349fb6a0e1b154b5e49cd00f9eb23b6f211aa0268de3fbd075b5076ec384",
+    "files": [
+      {
+        "name": "gen_P12__Bcell_s0.txt",
+        "sha256": "6350c74d39ad8a6f51929bbf51fe6755e9712c2b378b4ec04a560f8927ec1f08",
+        "size": 29856
+      },
+      {
+        "name": "gen_P12__Bcell_s1.txt",
+        "sha256": "10504b3e882b17f69435173e5ceccf5d94ea5528a2e73cddb789ede67898ad60",
+        "size": 29802
+      },
+      {
+        "name": "gen_P12__Bcell_s2.txt",
+        "sha256": "c6cd417e3c82d655a6a475edb8a1240ef8395f4f81e3dd76e17efc05048df985",
+        "size": 29943
+      },
+      {
+        "name": "gen_P12__Epithelial_s0.txt",
+        "sha256": "6f93ce649550fbc6297d68f8b1599d9f2d488b82624b802852cf6f9ebdfdaed4",
+        "size": 28943
+      },
+      {
+        "name": "gen_P12__Epithelial_s1.txt",
+        "sha256": "df377819a3a99b292e17d2fb3c49e9fed88987abeba9ee50de3149a712e7445b",
+        "size": 29794
+      },
+      {
+        "name": "gen_P12__Epithelial_s2.txt",
+        "sha256": "78f8f22f2ca54382c09c2a9ae0cc560fc5becc19de26e1b8025f437574b58980",
+        "size": 29775
+      },
+      {
+        "name": "gen_P12__Myeloid_s0.txt",
+        "sha256": "2b694321cb478a240a82646c0cd0bc8adfb2c5d316ec40ebf8f63bc1ba8ee428",
+        "size": 4260
+      },
+      {
+        "name": "gen_P12__Myeloid_s1.txt",
+        "sha256": "4638982882ceb2be034305334003dfad9f7fc4b8931f44b629c27cf7466191f0",
+        "size": 5093
+      },
+      {
+        "name": "gen_P12__Myeloid_s2.txt",
+        "sha256": "46972ebf553c20103ab58343d80616b8fc7270f0fd05c48fa4a686522dc1dd4d",
+        "size": 16513
+      },
+      {
+        "name": "gen_P12__Stromal_s0.txt",
+        "sha256": "b948f16f4247b2d8660c24c537dc5e26854ce57fdaee07fb6af86d7951da4b2e",
+        "size": 4835
+      },
+      {
+        "name": "gen_P12__Stromal_s1.txt",
+        "sha256": "ab58397c47f015317fb93d8ffdc05f0034520645a346a69231952c93f8b59785",
+        "size": 3872
+      },
+      {
+        "name": "gen_P12__Stromal_s2.txt",
+        "sha256": "309a426f30f5ac3f8916f592c52888b3ba7bd5b18633a9f667b505deed0b86b9",
+        "size": 8775
+      },
+      {
+        "name": "gen_P12__Tcell_s0.txt",
+        "sha256": "6c197e5b0dc8abd3cfc20c720e60af584eb7041ca128429c543529f7fb71e9c9",
+        "size": 29220
+      },
+      {
+        "name": "gen_P12__Tcell_s1.txt",
+        "sha256": "4cb35d1811921969e76e110a3f18077cccd1daed7eff8a9d966083cde0fe86cc",
+        "size": 27446
+      },
+      {
+        "name": "gen_P12__Tcell_s2.txt",
+        "sha256": "89878b53d424402ea1d10bd3728528de01cdf318de7a6e6e1c87f722d0a357a5",
+        "size": 28838
+      },
+      {
+        "name": "gen_P13__Bcell_s0.txt",
+        "sha256": "a4f32bb3ab1a7bfd4642d32dace8fbe81533a4d1ba10038e88bcf60f57d93e76",
+        "size": 29648
+      },
+      {
+        "name": "gen_P13__Bcell_s1.txt",
+        "sha256": "b3a7c0ccc96a63a62975960ac23715ef264af27e9cdb3198fba43c8d1cbb98c7",
+        "size": 29652
+      },
+      {
+        "name": "gen_P13__Bcell_s2.txt",
+        "sha256": "3309d81ac03efd59254956813c53c46798c0c8f1e75fa0714807ee738f3ae4f3",
+        "size": 29439
+      },
+      {
+        "name": "gen_P13__Epithelial_s0.txt",
+        "sha256": "2035e13c7f0a07e159c74d0cda967e223da52e97a64bd492f49f01d74e137591",
+        "size": 29764
+      },
+      {
+        "name": "gen_P13__Epithelial_s1.txt",
+        "sha256": "dcc0be21934834af57953dbc73e5f772d5ff96165b980c01071975d0e604d50e",
+        "size": 29790
+      },
+      {
+        "name": "gen_P13__Epithelial_s2.txt",
+        "sha256": "b57dba1d3fdc3ca894905b6bcb22eb9556a5afcb00e3f03972249ed8126eeaa2",
+        "size": 29698
+      },
+      {
+        "name": "gen_P13__Myeloid_s0.txt",
+        "sha256": "7ab16a38e5c6813fc9baa36f9ef7b48b20101c5da8ebb051319ad811748bca8b",
+        "size": 23196
+      },
+      {
+        "name": "gen_P13__Myeloid_s1.txt",
+        "sha256": "fa996190394103b56b63ac4e1fcc0e5c8a020690729daeaffccd3cb087958966",
+        "size": 8978
+      },
+      {
+        "name": "gen_P13__Myeloid_s2.txt",
+        "sha256": "21ee81f9c33c4d833c45fc22ee7980cd1319d717d22a085ad7f1f3947d7fc7d1",
+        "size": 29043
+      },
+      {
+        "name": "gen_P13__Stromal_s0.txt",
+        "sha256": "2d852e2f31e510d06c5699b3babc2a056c391c5bd9a75ae0f2ca8a3253a0f8bd",
+        "size": 10760
+      },
+      {
+        "name": "gen_P13__Stromal_s1.txt",
+        "sha256": "5122af79611b50a8e48e105f21463d69dfaa61db59ffebecdaeec3e5bb164372",
+        "size": 6561
+      },
+      {
+        "name": "gen_P13__Stromal_s2.txt",
+        "sha256": "020fdfaf3f441b6182cb59247c7482cf65ec4835cc7b315887b22dcd06fa34d4",
+        "size": 29066
+      },
+      {
+        "name": "gen_P13__Tcell_s0.txt",
+        "sha256": "4f53521c170be0a52cd15dd4f2737564d9b634f11e89b2f9c6ed0e2f3495ae50",
+        "size": 29192
+      },
+      {
+        "name": "gen_P13__Tcell_s1.txt",
+        "sha256": "2c37458a1f6cb830d1820c09077f5712c9617d67502c58d386b7fbc36ca28e65",
+        "size": 29153
+      },
+      {
+        "name": "gen_P13__Tcell_s2.txt",
+        "sha256": "0dcb24f564d877cf146215b4578bba8960452ec7f031976ec2349012c66eca45",
+        "size": 5467
+      },
+      {
+        "name": "gen_P16__Bcell_s0.txt",
+        "sha256": "57fee5d58222aa37828b214d2b2504a34789497d87fc3b024a56eccfe83c72c1",
+        "size": 29533
+      },
+      {
+        "name": "gen_P16__Bcell_s1.txt",
+        "sha256": "6d312ef2f4ade0c46eff8588f2769c295d9ed62775e1a4b01305276375b20e11",
+        "size": 29320
+      },
+      {
+        "name": "gen_P16__Bcell_s2.txt",
+        "sha256": "d04c4673e1a09511ab4eb11b6378668bf035d6d5cf7ad6d2c9b1707a9e49c644",
+        "size": 29274
+      },
+      {
+        "name": "gen_P16__Epithelial_s0.txt",
+        "sha256": "833c96a27446a3a7e4257febcdeb315ccea4aa8b4d7c79b78309c1a2742414ac",
+        "size": 30026
+      },
+      {
+        "name": "gen_P16__Epithelial_s1.txt",
+        "sha256": "530a0f684dca64f751261526cd88d9dea70587dce4a319c0a2cc6116790b37c7",
+        "size": 30238
+      },
+      {
+        "name": "gen_P16__Epithelial_s2.txt",
+        "sha256": "d4e1418c053e56f578a867cb8312a2d06eed47c76eddced35180754d63dfee4d",
+        "size": 29961
+      },
+      {
+        "name": "gen_P16__Myeloid_s0.txt",
+        "sha256": "6643f07603dd165a0726a91d9ffed7ea3a7d1bbbf2dfbabcbdfa7033a4a7d249",
+        "size": 29114
+      },
+      {
+        "name": "gen_P16__Myeloid_s1.txt",
+        "sha256": "88ef028778a3efd9abef2fa0f810cbbdd0f14960ed0543763b8d93f0f0952182",
+        "size": 30321
+      },
+      {
+        "name": "gen_P16__Myeloid_s2.txt",
+        "sha256": "66091546102f565616b3fdefab19b04f54b24f43a78953b98ba4e5826f1d187e",
+        "size": 12674
+      },
+      {
+        "name": "gen_P16__Stromal_s0.txt",
+        "sha256": "d0fcb336909ee06733772f045a049c4268a8759118c091b80c8bc94e4c7f66aa",
+        "size": 8009
+      },
+      {
+        "name": "gen_P16__Stromal_s1.txt",
+        "sha256": "ebcefb0089f19607beabd573b0bce1e772bf57e6f0ded48fe163088c738614f8",
+        "size": 29144
+      },
+      {
+        "name": "gen_P16__Stromal_s2.txt",
+        "sha256": "ce2a10206fef0de279c48cdc0fee77ef90f41515c45022a16c9b0dbaecd1435e",
+        "size": 29392
+      },
+      {
+        "name": "gen_P16__Tcell_s0.txt",
+        "sha256": "9c3d209f488e0b2cb8717bceb316cf919ce2b65487381b50ff6b75ead2af3c05",
+        "size": 29175
+      },
+      {
+        "name": "gen_P16__Tcell_s1.txt",
+        "sha256": "9c19c6bf14cdf1d1282a6b1e181b98b26ce32ee2e9a269d9afa7f0ae7651f4a4",
+        "size": 29278
+      },
+      {
+        "name": "gen_P16__Tcell_s2.txt",
+        "sha256": "9934b34a2bc6c88505029cebd4bd4fd2d11991cb2be9b841597f42a3c803136c",
+        "size": 29343
+      }
+    ]
+  },
+  "n_conditions_total": 15,
+  "n_degenerate": 0,
+  "n_main": 15,
+  "missing_conditions": [],
+  "primary": {
+    "r_listed": 0.38796130969920445,
+    "r_listed_ci": [
+      0.17524285662811498,
+      0.5679320348601323
+    ],
+    "r_prior": 0.3892724418445199,
+    "nr": -0.0038092549332391845,
+    "nr_ci": [
+      -0.016074977617920882,
+      0.00799125538760617
+    ],
+    "r_model_only": -0.03680795527011652,
+    "r_resid": 0.036770506428817795,
+    "r_resid_ci": [
+      -0.067013051637526,
+      0.14243913876639966
+    ],
+    "sign_acc_unclamped": 0.5368366266349811,
+    "sign_acc_list_self": 0.06506980989269652,
+    "overlap100": 0.51,
+    "r_all": 0.25320521334563656,
+    "r_prior_all": 0.2541027692977911,
+    "rank_range": 0.001637190580368042,
+    "n_main": 15,
+    "n_conditions_total": 15
+  },
+  "baselines": {
+    "mean_shift": 0.3892724418445199,
+    "cellline": 0.5458257568675067,
+    "freq": 0.11376193680846344,
+    "shuffled": 0.3929732955506992,
+    "const_up": 0.38927877146526124,
+    "meanrev": 0.7423559478923315,
+    "neg_prior": -0.3892724418445199
+  },
+  "baselines_ci": {
+    "mean_shift": [
+      0.17501638448261805,
+      0.5694147391811465
+    ],
+    "cellline": [
+      0.2980860304437724,
+      0.753525013728158
+    ],
+    "freq": [
+      0.010456541158299016,
+      0.23299800631788176
+    ],
+    "shuffled": [
+      0.1757449546078682,
+      0.5706783440011567
+    ],
+    "const_up": [
+      0.17501652423509362,
+      0.5694255238525321
+    ],
+    "meanrev": [
+      0.6635467485537042,
+      0.817450638915413
+    ],
+    "neg_prior": [
+      -0.5694147391811465,
+      -0.17501638448261805
+    ]
+  },
+  "controls": {
+    "sign_agree_r1": 0.389011439950614,
+    "sign_agree_shuffle_mean": 0.9240603836883987,
+    "sign_agree_shuffle_sd": 0.0030291692704263505,
+    "sign_agree_r1_perm_mean": 0.3992724513468952,
+    "sign_agree_r1_perm_sd": 0.0031956167307629233,
+    "sign_agree_r1_perm_z": -3.210964349229545,
+    "sign_agree_r1_ci": [
+      0.3463879120760853,
+      0.4334382201241515
+    ]
+  },
+  "gates": {
+    "G1": "NOT SHOWN",
+    "G2": "SHOWN",
+    "G3": "SHOWN",
+    "G4": "SHOWN",
+    "G5": "pending"
+  },
+  "per_condition": [
+    {
+      "condition": "P12__Bcell",
+      "celltype": "Bcell",
+      "degenerate": false,
+      "n_listed": 3171,
+      "r_listed": 0.695382419123063,
+      "r_model_only": -0.3806826845784467,
+      "sign_acc_unclamped": 0.4394160583941606
+    },
+    {
+      "condition": "P12__Epithelial",
+      "celltype": "Epithelial",
+      "degenerate": false,
+      "n_listed": 2210,
+      "r_listed": 0.550837940331601,
+      "r_model_only": 0.24671913361927997,
+      "sign_acc_unclamped": 0.612725844461901
+    },
+    {
+      "condition": "P12__Myeloid",
+      "celltype": "Myeloid",
+      "degenerate": false,
+      "n_listed": 541,
+      "r_listed": 0.48488669475244645,
+      "r_model_only": 0.10100841537485929,
+      "sign_acc_unclamped": 0.5996343692870201
+    },
+    {
+      "condition": "P12__Stromal",
+      "celltype": "Stromal",
+      "degenerate": false,
+      "n_listed": 585,
+      "r_listed": 0.7463461967914774,
+      "r_model_only": 0.040514017765417285,
+      "sign_acc_unclamped": 0.5170068027210885
+    },
+    {
+      "condition": "P12__Tcell",
+      "celltype": "Tcell",
+      "degenerate": false,
+      "n_listed": 1737,
+      "r_listed": 0.8114820209229078,
+      "r_model_only": NaN,
+      "sign_acc_unclamped": 0.6928571428571428
+    },
+    {
+      "condition": "P13__Bcell",
+      "celltype": "Bcell",
+      "degenerate": false,
+      "n_listed": 2572,
+      "r_listed": 0.4565679434917813,
+      "r_model_only": -0.5017931034106135,
+      "sign_acc_unclamped": 0.891271056661562
+    },
+    {
+      "condition": "P13__Epithelial",
+      "celltype": "Epithelial",
+      "degenerate": false,
+      "n_listed": 2899,
+      "r_listed": 0.38070944393410705,
+      "r_model_only": -0.27462427210642104,
+      "sign_acc_unclamped": 0.8308189655172413
+    },
+    {
+      "condition": "P13__Myeloid",
+      "celltype": "Myeloid",
+      "degenerate": false,
+      "n_listed": 1683,
+      "r_listed": 0.620784249932733,
+      "r_model_only": -0.02321732127302653,
+      "sign_acc_unclamped": 0.6296296296296297
+    },
+    {
+      "condition": "P13__Stromal",
+      "celltype": "Stromal",
+      "degenerate": false,
+      "n_listed": 1008,
+      "r_listed": 0.5479749322446786,
+      "r_model_only": -0.016910893493992312,
+      "sign_acc_unclamped": 0.7640449438202247
+    },
+    {
+      "condition": "P13__Tcell",
+      "celltype": "Tcell",
+      "degenerate": false,
+      "n_listed": 1658,
+      "r_listed": 0.7015634808292882,
+      "r_model_only": 0.026232458561451646,
+      "sign_acc_unclamped": 0.6513409961685823
+    },
+    {
+      "condition": "P16__Bcell",
+      "celltype": "Bcell",
+      "degenerate": false,
+      "n_listed": 2163,
+      "r_listed": 0.5812498435963954,
+      "r_model_only": -0.1894427848057867,
+      "sign_acc_unclamped": 0.08759124087591241
+    },
+    {
+      "condition": "P16__Epithelial",
+      "celltype": "Epithelial",
+      "degenerate": false,
+      "n_listed": 3024,
+      "r_listed": -0.10182484661748115,
+      "r_model_only": 0.06724968572624646,
+      "sign_acc_unclamped": 0.47812335266209804
+    },
+    {
+      "condition": "P16__Myeloid",
+      "celltype": "Myeloid",
+      "degenerate": false,
+      "n_listed": 2260,
+      "r_listed": -0.2223691127088836,
+      "r_model_only": 0.10587081413122551,
+      "sign_acc_unclamped": 0.20386904761904762
+    },
+    {
+      "condition": "P16__Stromal",
+      "celltype": "Stromal",
+      "degenerate": false,
+      "n_listed": 850,
+      "r_listed": 0.28307783943920206,
+      "r_model_only": 0.25453521477555835,
+      "sign_acc_unclamped": 0.3130434782608696
+    },
+    {
+      "condition": "P16__Tcell",
+      "celltype": "Tcell",
+      "degenerate": false,
+      "n_listed": 1653,
+      "r_listed": -0.7172494005752504,
+      "r_model_only": 0.029229945932616838,
+      "sign_acc_unclamped": 0.3411764705882353
+    }
+  ],
+  "params": {
+    "x_base": "prior",
+    "cap": 0,
+    "task": 7,
+    "M": 3,
+    "epochs": 1,
+    "updates": 1000,
+    "updates_source": "train_summary.json:updates（真实优化步数）",
+    "updates_note": "训练步数取 train_summary.json 的 updates；生成侧 max_new_tokens=8192 / T=0.7 / samples=3",
+    "bootstrap": {
+      "n": 1000,
+      "seed": 0,
+      "unit": "condition"
+    },
+    "list_cap": 0,
+    "rank_scope": "sign",
+    "mask": "deg(p_adj<0.05 & |log2FC|>0.25) ∩ 列表基因"
+  },
+  "training": {
+    "epochs": 1,
+    "batch": 256,
+    "lr": 0.001,
+    "alpha": 50.0,
+    "task": 7,
+    "cap": 0,
+    "init": null,
+    "n_rows": 125580,
+    "n_conditions": 59,
+    "seed": 0,
+    "val_r": 0.17285926595471365,
+    "val_rmse": 0.4699805974960327,
+    "architecture_checks": {
+      "rank_range": 0.001637190580368042,
+      "sign_effect": 0.007271774113178253
+    },
+    "pseudobulk": "/work/datasets/atlas-zuominglei/pairs/cohort_train67.npz",
+    "outputs": "/work/runs/final/gen_a_train",
+    "split_by": "patient",
+    "val_patients": [
+      "P06",
+      "P09"
+    ],
+    "n_params": 2645,
+    "n_updates": 1000,
+    "updates_mode": null
+  },
+  "provenance": {
+    "tag": "",
+    "created_at": "2026-12-08T14:41:37",
+    "script_sha256": "0d77c6333583e491cb50d8eabeba4125861253f316b1362bf9e5ba4e3d53955d",
+    "eval_pairs": {
+      "path": "datasets/atlas-zuominglei/pairs/cohort_hold15.npz",
+      "sha256": "28de73f1b6a09ce0c94ed0ba6fc391d59b846b12ae6b27c0e2f40b91f1f28e85",
+      "n_conditions": 15,
+      "n_genes": 36129
+    },
+    "prior": {
+      "from": "datasets/atlas-zuominglei/pairs/cohort_train67.npz",
+      "sha256": "a8cbe03fd192b1f904ed896fb4dcdf38446524413e0320fcb45562c4b2d47389",
+      "exclude_patients": [
+        "P12",
+        "P13",
+        "P16"
+      ],
+      "n_conditions": 67,
+      "mode": "train_only_global",
+      "celltype_priors": [
+        "Bcell",
+        "Epithelial",
+        "Myeloid",
+        "Stromal",
+        "Tcell"
+      ]
+    },
+    "gen_dir": "runs/final/gen_a_hold",
+    "gen_file_patterns": {
+      "gen_P12__Bcell_s*.txt": 1,
+      "gen_P12__Epithelial_s*.txt": 1,
+      "gen_P12__Myeloid_s*.txt": 1,
+      "gen_P12__Stromal_s*.txt": 1,
+      "gen_P12__Tcell_s*.txt": 1,
+      "gen_P13__Bcell_s*.txt": 1,
+      "gen_P13__Epithelial_s*.txt": 1,
+      "gen_P13__Myeloid_s*.txt": 1,
+      "gen_P13__Stromal_s*.txt": 1,
+      "gen_P13__Tcell_s*.txt": 1,
+      "gen_P16__Bcell_s*.txt": 1,
+      "gen_P16__Epithelial_s*.txt": 1,
+      "gen_P16__Myeloid_s*.txt": 1,
+      "gen_P16__Stromal_s*.txt": 1,
+      "gen_P16__Tcell_s*.txt": 1
+    },
+    "gen_files": 45,
+    "decoder": {
+      "path": "model/decoders_local/final_a_v3",
+      "sha256": "340927aae5cdf18afdfd6e0305bb768887740d51ff0804a5c4fae0493bf54479",
+      "task_index": 7,
+      "rank_scope": "sign"
+    },
+    "deg": {
+      "path": "/work/datasets/atlas-zuominglei/micro_pb/degs_holdout.csv",
+      "rule": "p_val_adj<0.05 & |avg_log2FC|>0.25",
+      "keys": 15
+    },
+    "bootstrap": {
+      "n": 1000,
+      "seed": 0,
+      "unit": "condition",
+      "paired": true
+    },
+    "mask_definition": {
+      "primary": "列表内基因 ∩ (degs_holdout: p_val_adj<0.05 & |avg_log2FC|>0.25)",
+      "fallback": "交集 < 30 时退化为列表内基因（mask_fallback=True）",
+      "r_all": "全部基因，无掩码",
+      "r_deg": "全体基因 ∩ DEG 掩码",
+      "r_listed_free": "列表内基因，不叠 DEG",
+      "r_top5": "top-5% |delta_hat| 掩码",
+      "r_model_only": "只用 delta_hat（不含 prior）与真 delta 的相关 —— 列表增量信息的直接度量",
+      "r_resid": "delta_hat 与 (真 delta − prior) 的相关 —— 扣除先验后的残差解释力",
+      "pearson_space": "delta 空间（pred_delta = prior + delta_hat, 不 clip）"
+    },
+    "list_processing": {
+      "dedupe": "每个采样列表按基因名去重，保留首次出现（rank 与 N_up/N_down 用去重后）",
+      "degenerate": "任一采样列表 < 50 条即判该条件 degenerate；主统计 aggregate 只用非 degenerate 条件，aggregate_all 为全条件版",
+      "short_list": "采样列表 < 100 条计 n_files_short（对应 docs/91 T2 短列表率）"
+    },
+    "baselines_definition": {
+      "mean_shift": "prior (= r_prior)",
+      "cellline": "训练折内同 celltype 的 mean(true_delta)，不足 3 条回退全局",
+      "freq": "sign(cohort_mean_delta) * |delta_hat|（drug-blind）",
+      "shuffled": "同条件列表内 (sign, rank) 位置随机重排后重新解码",
+      "const_up": "同条件列表全部记为 '+'，rank 保持列表顺序",
+      "meanrev": "mean-reversion（表达式空间）：pred_post = clip(pre − prior_global, 0)，与 true_post 在该条件 mask 上取 Pearson（假设响应反向于队列平均 δ）",
+      "neg_prior": "取反先验（δ 空间 −prior_global），零对照：r_prior 有效时此项应 ≈ −r_prior"
+    },
+    "controls_definition": {
+      "sign_agree_r1": "δ̂(sign_clamp=False) 与 R1 参照 decoder（model/decoders/k562）同基因符号一致率，仅统计两侧都非零的基因",
+      "sign_agree_shuffle_mean/sd": "10 次基因名打乱后与原始 δ̂ 的符号一致率（C-shuffle 零分布）",
+      "sign_agree_r1_perm_mean/sd/z": "20 次同 celltype 条件错配（derangement）后与 R1 δ 的符号一致率零分布",
+      "sign_acc_list_self": "sign_clamp=True 下 δ̂ 与真 delta 符号一致率 —— 度量列表符号质量，不是 decoder 方向",
+      "sign_acc_unclamped": "sign_clamp=False 下 δ̂ 与真 delta 符号一致率 —— G3 用这个"
+    },
+    "x_base": "clip(pre_pb + prior, 0)（与 train_decoder.py:101-113 同式）；与 eval_cohort_decoder.py 的旧数字不可互认"
+  },
+  "eval": {
+    "task_index": 7,
+    "conditions": 15,
+    "n_main_statistics": 15,
+    "degenerate_conditions": [],
+    "M": 3,
+    "per_condition": {
+      "P12__Bcell": {
+        "cond_id": "P12__Bcell",
+        "pid": "P12",
+        "celltype": "Bcell",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 3171,
+        "n_listed_union": 5834,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          4096
+        ],
+        "n_dup_removed": 2797,
+        "list_sizes": [
+          3171,
+          3283,
+          3037
+        ],
+        "n_listed_in_space": 5834,
+        "n_deg": 1120,
+        "n_mask": 687,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.4234021674776831,
+        "per_sample_r": [
+          0.6709047127963507,
+          0.7229719843812815,
+          0.6816875978786207
+        ],
+        "sign_acc_unclamped": 0.4394160583941606,
+        "sign_acc_pred_unclamped": 0.8583941605839416,
+        "sign_agree_r1": 0.46571376877148546,
+        "sign_agree_shuffle_mean": 0.7881180635328988,
+        "sign_agree_shuffle_sd": 0.002385403515027853,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.695382419123063,
+        "r_listed_free": 0.5716623659247694,
+        "r_deg": 0.7092731458730628,
+        "r_all": 0.5144231878094805,
+        "r_top5": 0.6813494685984961,
+        "r_model_only": -0.3806826845784467,
+        "r_resid": -0.3162844423715993,
+        "spearman": 0.7365482701661958,
+        "sign_acc_list_self": 0.19796215429403202,
+        "sign_acc_pred_list_self": 0.8719068413391557,
+        "overlap_k": 100,
+        "overlap100": 0.58,
+        "r_prior": 0.7112675504532895,
+        "r_prior_all": 0.5299211366730773,
+        "nr": -0.055016785800020195,
+        "baselines": {
+          "mean_shift": 0.7112675504532895,
+          "cellline": 0.9277114507018431,
+          "freq": 0.5833617208874008,
+          "shuffled": 0.6862421344143869,
+          "const_up": 0.7112675504532895,
+          "neg_prior": -0.7112675504532895,
+          "meanrev": 0.8297598191889111
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.6731071108905069,
+          "official": 0.6731071108905069
+        }
+      },
+      "P12__Epithelial": {
+        "cond_id": "P12__Epithelial",
+        "pid": "P12",
+        "celltype": "Epithelial",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 2210,
+        "n_listed_union": 5814,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          4095
+        ],
+        "n_dup_removed": 4409,
+        "list_sizes": [
+          2210,
+          2760,
+          2908
+        ],
+        "n_listed_in_space": 5814,
+        "n_deg": 3213,
+        "n_mask": 1291,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.23816968851773157,
+        "per_sample_r": [
+          0.5327965575226031,
+          0.5586162983040787,
+          0.5532983360104233
+        ],
+        "sign_acc_unclamped": 0.612725844461901,
+        "sign_acc_pred_unclamped": 0.8444619010212098,
+        "sign_agree_r1": 0.4493211828156965,
+        "sign_agree_shuffle_mean": 0.880674579289807,
+        "sign_agree_shuffle_sd": 0.0022777969548756823,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.550837940331601,
+        "r_listed_free": 0.4647490427416715,
+        "r_deg": 0.5206417146842938,
+        "r_all": 0.4316849641910821,
+        "r_top5": 0.5500662957482818,
+        "r_model_only": 0.24671913361927997,
+        "r_resid": 0.26440395700261243,
+        "spearman": 0.6119712510928882,
+        "sign_acc_list_self": 0.18667699457784662,
+        "sign_acc_pred_list_self": 0.8303640588690937,
+        "overlap_k": 100,
+        "overlap100": 0.26,
+        "r_prior": 0.5293324039770237,
+        "r_prior_all": 0.41939825683829446,
+        "nr": 0.04569155925815527,
+        "baselines": {
+          "mean_shift": 0.5293324039770237,
+          "cellline": 0.7949844865795574,
+          "freq": 0.2693762625931797,
+          "shuffled": 0.550814669787168,
+          "const_up": 0.5293324039770237,
+          "neg_prior": -0.5293324039770237,
+          "meanrev": 0.546089895704275
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.5788153726578532,
+          "official": 0.5788153726578532
+        }
+      },
+      "P12__Myeloid": {
+        "cond_id": "P12__Myeloid",
+        "pid": "P12",
+        "celltype": "Myeloid",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 541,
+        "n_listed_union": 1971,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          601,
+          716,
+          2317
+        ],
+        "n_dup_removed": 926,
+        "list_sizes": [
+          541,
+          605,
+          1562
+        ],
+        "n_listed_in_space": 1971,
+        "n_deg": 4069,
+        "n_mask": 556,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.1139868289843109,
+        "per_sample_r": [
+          0.4842162376085266,
+          0.4842166277857457,
+          0.4861480551134372
+        ],
+        "sign_acc_unclamped": 0.5996343692870201,
+        "sign_acc_pred_unclamped": 0.7422303473491774,
+        "sign_agree_r1": 0.3942632170978628,
+        "sign_agree_shuffle_mean": 0.9341910452972846,
+        "sign_agree_shuffle_sd": 0.003993444824896581,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.48488669475244645,
+        "r_listed_free": 0.4188835799823697,
+        "r_deg": 0.4598743697580871,
+        "r_all": 0.35514404645379555,
+        "r_top5": 0.3426222461108145,
+        "r_model_only": 0.10100841537485929,
+        "r_resid": 0.10740419007564805,
+        "spearman": 0.5344386454056707,
+        "sign_acc_list_self": 0.01079136690647482,
+        "sign_acc_pred_list_self": 0.737410071942446,
+        "overlap_k": 100,
+        "overlap100": 0.14,
+        "r_prior": 0.48421557666656506,
+        "r_prior_all": 0.3548982043534111,
+        "nr": 0.0013011600496658105,
+        "baselines": {
+          "mean_shift": 0.48421557666656506,
+          "cellline": 0.7641384711751013,
+          "freq": 0.08846772847024316,
+          "shuffled": 0.48423297248693314,
+          "const_up": 0.4842378988052187,
+          "neg_prior": -0.48421557666656506,
+          "meanrev": 0.8162268518153271
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.4861426413382955,
+          "official": 0.4861426413382955
+        }
+      },
+      "P12__Stromal": {
+        "cond_id": "P12__Stromal",
+        "pid": "P12",
+        "celltype": "Stromal",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 585,
+        "n_listed_union": 1454,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          680,
+          546,
+          1244
+        ],
+        "n_dup_removed": 397,
+        "list_sizes": [
+          585,
+          497,
+          991
+        ],
+        "n_listed_in_space": 1454,
+        "n_deg": 539,
+        "n_mask": 147,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.15387725962998808,
+        "per_sample_r": [
+          0.746332402394365,
+          0.746332402394365,
+          0.746373573556412
+        ],
+        "sign_acc_unclamped": 0.5170068027210885,
+        "sign_acc_pred_unclamped": 0.9863945578231292,
+        "sign_agree_r1": 0.4853051996985682,
+        "sign_agree_shuffle_mean": 0.903731612738347,
+        "sign_agree_shuffle_sd": 0.005596584853051102,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.7463461967914774,
+        "r_listed_free": 0.5842800693556733,
+        "r_deg": 0.7613596390040556,
+        "r_all": 0.5127247047327038,
+        "r_top5": 0.48885474060562023,
+        "r_model_only": 0.040514017765417285,
+        "r_resid": 0.04946380346089633,
+        "spearman": 0.7906784335355764,
+        "sign_acc_list_self": 0.006802721088435374,
+        "sign_acc_pred_list_self": 0.9523809523809523,
+        "overlap_k": 100,
+        "overlap100": 0.67,
+        "r_prior": 0.746332402394365,
+        "r_prior_all": 0.5126799701857802,
+        "nr": 5.437981532745824e-05,
+        "baselines": {
+          "mean_shift": 0.746332402394365,
+          "cellline": 0.9318601751786081,
+          "freq": 0.040514017765417285,
+          "shuffled": 0.746332402394365,
+          "const_up": 0.7463461967914774,
+          "neg_prior": -0.746332402394365,
+          "meanrev": 0.47821181124481366
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.7475047280262785,
+          "official": 0.7475047280262785
+        }
+      },
+      "P12__Tcell": {
+        "cond_id": "P12__Tcell",
+        "pid": "P12",
+        "celltype": "Tcell",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 1737,
+        "n_listed_union": 2388,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          3845,
+          4063
+        ],
+        "n_dup_removed": 7030,
+        "list_sizes": [
+          1737,
+          1658,
+          1579
+        ],
+        "n_listed_in_space": 2388,
+        "n_deg": 521,
+        "n_mask": 142,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.1998003409330654,
+        "per_sample_r": [
+          0.8114820209229078,
+          0.8114820209229078,
+          0.8114820209229078
+        ],
+        "sign_acc_unclamped": 0.6928571428571428,
+        "sign_acc_pred_unclamped": 0.9714285714285714,
+        "sign_agree_r1": 0.34054325955734405,
+        "sign_agree_shuffle_mean": 0.9484276383423982,
+        "sign_agree_shuffle_sd": 0.002731473075472823,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.8114820209229078,
+        "r_listed_free": 0.575605759922088,
+        "r_deg": 0.7673936420977618,
+        "r_all": 0.5268714227833219,
+        "r_top5": 0.7060270283048301,
+        "r_model_only": NaN,
+        "r_resid": NaN,
+        "spearman": 0.7012726560224313,
+        "sign_acc_list_self": 0.0,
+        "sign_acc_pred_list_self": 0.9295774647887324,
+        "overlap_k": 100,
+        "overlap100": 0.67,
+        "r_prior": 0.8114820209229078,
+        "r_prior_all": 0.526856241804801,
+        "nr": 0.0,
+        "baselines": {
+          "mean_shift": 0.8114820209229078,
+          "cellline": 0.9179610387942322,
+          "freq": NaN,
+          "shuffled": 0.8114977813346376,
+          "const_up": 0.8114820209229078,
+          "neg_prior": -0.8114820209229078,
+          "meanrev": 0.7230110245338143
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.8200737942475207,
+          "official": 0.8200737942475207
+        }
+      },
+      "P13__Bcell": {
+        "cond_id": "P13__Bcell",
+        "pid": "P13",
+        "celltype": "Bcell",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 2572,
+        "n_listed_union": 4395,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          4096
+        ],
+        "n_dup_removed": 4959,
+        "list_sizes": [
+          2572,
+          2691,
+          2066
+        ],
+        "n_listed_in_space": 4395,
+        "n_deg": 3774,
+        "n_mask": 661,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.444998774503692,
+        "per_sample_r": [
+          0.44764826635043536,
+          0.45574080495526065,
+          0.46535801568171864
+        ],
+        "sign_acc_unclamped": 0.891271056661562,
+        "sign_acc_pred_unclamped": 0.774885145482389,
+        "sign_agree_r1": 0.23529411764705882,
+        "sign_agree_shuffle_mean": 0.9852570088906004,
+        "sign_agree_shuffle_sd": 0.0013113286238503328,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.4565679434917813,
+        "r_listed_free": 0.2763394587392244,
+        "r_deg": 0.4463191637355612,
+        "r_all": 0.30075623930645223,
+        "r_top5": 0.7984044568815895,
+        "r_model_only": -0.5017931034106135,
+        "r_resid": -0.35957578732829293,
+        "spearman": 0.15094882995436493,
+        "sign_acc_list_self": 0.0,
+        "sign_acc_pred_list_self": 0.6021180030257186,
+        "overlap_k": 100,
+        "overlap100": 0.22,
+        "r_prior": 0.46643048524089536,
+        "r_prior_all": 0.30345963856675096,
+        "nr": -0.01848408028627119,
+        "baselines": {
+          "mean_shift": 0.46643048524089536,
+          "cellline": 0.1703200637449944,
+          "freq": 0.5017931034106135,
+          "shuffled": 0.4669725374478525,
+          "const_up": 0.46643048524089536,
+          "neg_prior": -0.46643048524089536,
+          "meanrev": 0.6919497967933776
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.5039603519478326,
+          "official": 0.5039603519478326
+        }
+      },
+      "P13__Epithelial": {
+        "cond_id": "P13__Epithelial",
+        "pid": "P13",
+        "celltype": "Epithelial",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 2899,
+        "n_listed_union": 4579,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4094,
+          4096
+        ],
+        "n_dup_removed": 3539,
+        "list_sizes": [
+          2899,
+          2881,
+          2967
+        ],
+        "n_listed_in_space": 4579,
+        "n_deg": 5943,
+        "n_mask": 1870,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.6782754886987062,
+        "per_sample_r": [
+          0.3737545156378169,
+          0.37661737424279346,
+          0.3862152855193575
+        ],
+        "sign_acc_unclamped": 0.8308189655172413,
+        "sign_acc_pred_unclamped": 0.8017241379310345,
+        "sign_agree_r1": 0.5677852348993289,
+        "sign_agree_shuffle_mean": 0.984641681260545,
+        "sign_agree_shuffle_sd": 0.0014165097877775017,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.38070944393410705,
+        "r_listed_free": 0.31137783930256213,
+        "r_deg": 0.4187082261023383,
+        "r_all": 0.34955645065485924,
+        "r_top5": 0.4113278026825988,
+        "r_model_only": -0.27462427210642104,
+        "r_resid": -0.15717796520189353,
+        "spearman": 0.3607225462416691,
+        "sign_acc_list_self": 0.22085561497326203,
+        "sign_acc_pred_list_self": 0.7566844919786097,
+        "overlap_k": 100,
+        "overlap100": 0.26,
+        "r_prior": 0.4124333558090141,
+        "r_prior_all": 0.35490299330090364,
+        "nr": -0.05399202318332304,
+        "baselines": {
+          "mean_shift": 0.4124333558090141,
+          "cellline": 0.7414946758590973,
+          "freq": 0.33546097677299846,
+          "shuffled": 0.45215491839572264,
+          "const_up": 0.4124333558090141,
+          "neg_prior": -0.4124333558090141,
+          "meanrev": 0.9249222457720458
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.39856613850935846,
+          "official": 0.39856613850935846
+        }
+      },
+      "P13__Myeloid": {
+        "cond_id": "P13__Myeloid",
+        "pid": "P13",
+        "celltype": "Myeloid",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 1683,
+        "n_listed_union": 2281,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          3238,
+          1268,
+          4096
+        ],
+        "n_dup_removed": 4304,
+        "list_sizes": [
+          1683,
+          989,
+          1626
+        ],
+        "n_listed_in_space": 2281,
+        "n_deg": 1362,
+        "n_mask": 272,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.27691449955185593,
+        "per_sample_r": [
+          0.6207688391258535,
+          0.6208148749083354,
+          0.6207688391258535
+        ],
+        "sign_acc_unclamped": 0.6296296296296297,
+        "sign_acc_pred_unclamped": 0.774074074074074,
+        "sign_agree_r1": 0.37057356608478803,
+        "sign_agree_shuffle_mean": 0.9490904701073708,
+        "sign_agree_shuffle_sd": 0.0025043170403576324,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.620784249932733,
+        "r_listed_free": 0.449348251497822,
+        "r_deg": 0.6505817981735398,
+        "r_all": 0.38867440108499124,
+        "r_top5": 0.5356526211380307,
+        "r_model_only": -0.02321732127302653,
+        "r_resid": 0.007556535694860109,
+        "spearman": 0.5862334431359828,
+        "sign_acc_list_self": 0.0,
+        "sign_acc_pred_list_self": 0.7058823529411765,
+        "overlap_k": 100,
+        "overlap100": 0.37,
+        "r_prior": 0.6207688391258535,
+        "r_prior_all": 0.3886437289866227,
+        "nr": 4.063697414521124e-05,
+        "baselines": {
+          "mean_shift": 0.6207688391258535,
+          "cellline": 0.8202785269656452,
+          "freq": 0.02321732127302653,
+          "shuffled": 0.6207982515359756,
+          "const_up": 0.620784249932733,
+          "neg_prior": -0.6207688391258535,
+          "meanrev": 0.6386436256198904
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.6206146803162491,
+          "official": 0.6206146803162491
+        }
+      },
+      "P13__Stromal": {
+        "cond_id": "P13__Stromal",
+        "pid": "P13",
+        "celltype": "Stromal",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 1008,
+        "n_listed_union": 1863,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          1513,
+          918,
+          4096
+        ],
+        "n_dup_removed": 3242,
+        "list_sizes": [
+          1008,
+          767,
+          1510
+        ],
+        "n_listed_in_space": 1863,
+        "n_deg": 586,
+        "n_mask": 92,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.3645819649261508,
+        "per_sample_r": [
+          0.5479522208330913,
+          0.548020190691898,
+          0.5479522208330913
+        ],
+        "sign_acc_unclamped": 0.7640449438202247,
+        "sign_acc_pred_unclamped": 0.7528089887640449,
+        "sign_agree_r1": 0.4890207715133531,
+        "sign_agree_shuffle_mean": 0.9190538601849478,
+        "sign_agree_shuffle_sd": 0.00533597694382972,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.5479749322446786,
+        "r_listed_free": 0.20679551198021365,
+        "r_deg": 0.5962404350751883,
+        "r_all": 0.2040170942508811,
+        "r_top5": 0.0973734993906827,
+        "r_model_only": -0.016910893493992312,
+        "r_resid": 0.0210447065865657,
+        "spearman": 0.3557942758503768,
+        "sign_acc_list_self": 0.0,
+        "sign_acc_pred_list_self": 0.6739130434782609,
+        "overlap_k": 92,
+        "overlap100": 1.0,
+        "r_prior": 0.5479522208330913,
+        "r_prior_all": 0.20397567220123664,
+        "nr": 5.0241175013046985e-05,
+        "baselines": {
+          "mean_shift": 0.5479522208330913,
+          "cellline": 0.8051889563868605,
+          "freq": 0.016910893493992312,
+          "shuffled": 0.5481414847642913,
+          "const_up": 0.5479749322446786,
+          "neg_prior": -0.5479522208330913,
+          "meanrev": 0.4871354093532982
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.558204142277187,
+          "official": 0.558204142277187
+        }
+      },
+      "P13__Tcell": {
+        "cond_id": "P13__Tcell",
+        "pid": "P13",
+        "celltype": "Tcell",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 1658,
+        "n_listed_union": 2278,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          768
+        ],
+        "n_dup_removed": 4925,
+        "list_sizes": [
+          1658,
+          1720,
+          657
+        ],
+        "n_listed_in_space": 2278,
+        "n_deg": 2907,
+        "n_mask": 263,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.3302280703183579,
+        "per_sample_r": [
+          0.7015612979332616,
+          0.7015612979332616,
+          0.7015678447069195
+        ],
+        "sign_acc_unclamped": 0.6513409961685823,
+        "sign_acc_pred_unclamped": 0.7547892720306514,
+        "sign_agree_r1": 0.38461538461538464,
+        "sign_agree_shuffle_mean": 0.9501696609737182,
+        "sign_agree_shuffle_sd": 0.003961611952622565,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.7015634808292882,
+        "r_listed_free": 0.4762670834680611,
+        "r_deg": 0.6494301095121602,
+        "r_all": 0.44939286938593226,
+        "r_top5": 0.48039276245812595,
+        "r_model_only": 0.026232458561451646,
+        "r_resid": 0.05453853559766425,
+        "spearman": 0.5885052891554502,
+        "sign_acc_list_self": 0.0038022813688212928,
+        "sign_acc_pred_list_self": 0.714828897338403,
+        "overlap_k": 100,
+        "overlap100": 0.4,
+        "r_prior": 0.7015612979332616,
+        "r_prior_all": 0.4493704456237001,
+        "nr": 7.3143865439923285e-06,
+        "baselines": {
+          "mean_shift": 0.7015612979332616,
+          "cellline": 0.755413870653928,
+          "freq": -0.026232458561451646,
+          "shuffled": 0.7015778478038953,
+          "const_up": 0.7015634808292882,
+          "neg_prior": -0.7015612979332616,
+          "meanrev": 0.7078702766012904
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.7053281634654348,
+          "official": 0.7053281634654348
+        }
+      },
+      "P16__Bcell": {
+        "cond_id": "P16__Bcell",
+        "pid": "P16",
+        "celltype": "Bcell",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 2163,
+        "n_listed_union": 3246,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          4096
+        ],
+        "n_dup_removed": 6270,
+        "list_sizes": [
+          2163,
+          2111,
+          1744
+        ],
+        "n_listed_in_space": 3246,
+        "n_deg": 413,
+        "n_mask": 139,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.4797960041694614,
+        "per_sample_r": [
+          0.5819408120142991,
+          0.5835460153519527,
+          0.5780149838683922
+        ],
+        "sign_acc_unclamped": 0.08759124087591241,
+        "sign_acc_pred_unclamped": 0.7153284671532847,
+        "sign_agree_r1": 0.22785331685208077,
+        "sign_agree_shuffle_mean": 0.9867126338418979,
+        "sign_agree_shuffle_sd": 0.001253418912295732,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.5812498435963954,
+        "r_listed_free": 0.40722922025109903,
+        "r_deg": 0.5032293469785505,
+        "r_all": 0.3143229582323702,
+        "r_top5": 0.7496044681314706,
+        "r_model_only": -0.1894427848057867,
+        "r_resid": -0.02282051253097175,
+        "spearman": 0.553921086733098,
+        "sign_acc_list_self": 0.007194244604316547,
+        "sign_acc_pred_list_self": 0.7841726618705036,
+        "overlap_k": 100,
+        "overlap100": 0.67,
+        "r_prior": 0.5781655475634934,
+        "r_prior_all": 0.31501995090287244,
+        "nr": 0.007311626670337687,
+        "baselines": {
+          "mean_shift": 0.5781655475634934,
+          "cellline": 0.8421912600505705,
+          "freq": 0.18872720053694467,
+          "shuffled": 0.5781624970897437,
+          "const_up": 0.5781563864138738,
+          "neg_prior": -0.5781655475634934,
+          "meanrev": 0.7587141893785007
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.5621608023090237,
+          "official": 0.5621608023090237
+        }
+      },
+      "P16__Epithelial": {
+        "cond_id": "P16__Epithelial",
+        "pid": "P16",
+        "celltype": "Epithelial",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 3024,
+        "n_listed_union": 6801,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4094,
+          4095,
+          4095
+        ],
+        "n_dup_removed": 2319,
+        "list_sizes": [
+          3024,
+          3392,
+          3549
+        ],
+        "n_listed_in_space": 6801,
+        "n_deg": 5030,
+        "n_mask": 1901,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.149361024186175,
+        "per_sample_r": [
+          -0.09879764257056743,
+          -0.11516135123650394,
+          -0.09002215568428548
+        ],
+        "sign_acc_unclamped": 0.47812335266209804,
+        "sign_acc_pred_unclamped": 0.38429098576700055,
+        "sign_agree_r1": 0.44313725490196076,
+        "sign_agree_shuffle_mean": 0.8178090978623308,
+        "sign_agree_shuffle_sd": 0.003910321976273148,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": -0.10182484661748115,
+        "r_listed_free": -0.08250645360283994,
+        "r_deg": -0.06017546642827481,
+        "r_all": -0.057593426825992035,
+        "r_top5": -0.032038651456268934,
+        "r_model_only": 0.06724968572624646,
+        "r_resid": 0.22649575184231446,
+        "spearman": -0.17439892126647955,
+        "sign_acc_list_self": 0.21620199894792214,
+        "sign_acc_pred_list_self": 0.3729615991583377,
+        "overlap_k": 100,
+        "overlap100": 0.17,
+        "r_prior": -0.10391553666806784,
+        "r_prior_all": -0.058209290386267966,
+        "nr": 0.0018938858826980489,
+        "baselines": {
+          "mean_shift": -0.10391553666806784,
+          "cellline": -0.08686008772461853,
+          "freq": -0.0324015749317672,
+          "shuffled": -0.08406063420267311,
+          "const_up": -0.10391553666806784,
+          "neg_prior": 0.10391553666806784,
+          "meanrev": 0.9502103481582551
+        },
+        "ablation_r_listed": {
+          "v3cap": -0.0873805253882178,
+          "official": -0.0873805253882178
+        }
+      },
+      "P16__Myeloid": {
+        "cond_id": "P16__Myeloid",
+        "pid": "P16",
+        "celltype": "Myeloid",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 2260,
+        "n_listed_union": 4538,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          1776
+        ],
+        "n_dup_removed": 3944,
+        "list_sizes": [
+          2260,
+          2514,
+          1250
+        ],
+        "n_listed_in_space": 4538,
+        "n_deg": 2848,
+        "n_mask": 675,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.0037419605122302533,
+        "per_sample_r": [
+          -0.22283622356284122,
+          -0.2196663486482357,
+          -0.22293325565957034
+        ],
+        "sign_acc_unclamped": 0.20386904761904762,
+        "sign_acc_pred_unclamped": 0.3005952380952381,
+        "sign_agree_r1": 0.31229893590695373,
+        "sign_agree_shuffle_mean": 0.9075092883394467,
+        "sign_agree_shuffle_sd": 0.003030647797507262,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": -0.2223691127088836,
+        "r_listed_free": -0.09663839641377586,
+        "r_deg": -0.2612346781153807,
+        "r_all": -0.15763382622283492,
+        "r_top5": -0.10177018232781879,
+        "r_model_only": 0.10587081413122551,
+        "r_resid": 0.28270952447986186,
+        "spearman": -0.22365517766111237,
+        "sign_acc_list_self": 0.06222222222222222,
+        "sign_acc_pred_list_self": 0.3585185185185185,
+        "overlap_k": 100,
+        "overlap100": 0.35,
+        "r_prior": -0.22292147108244134,
+        "r_prior_all": -0.15443882966865422,
+        "nr": 0.00045167117155023496,
+        "baselines": {
+          "mean_shift": -0.22292147108244134,
+          "cellline": -0.028019708217609456,
+          "freq": -0.11276291568393389,
+          "shuffled": -0.22424997549549416,
+          "const_up": -0.22292534823189303,
+          "neg_prior": 0.22292147108244134,
+          "meanrev": 0.9593219073797238
+        },
+        "ablation_r_listed": {
+          "v3cap": -0.23078769345762715,
+          "official": -0.23078769345762715
+        }
+      },
+      "P16__Stromal": {
+        "cond_id": "P16__Stromal",
+        "pid": "P16",
+        "celltype": "Stromal",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 850,
+        "n_listed_union": 2912,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          1124,
+          4096,
+          4096
+        ],
+        "n_dup_removed": 4565,
+        "list_sizes": [
+          850,
+          1601,
+          2300
+        ],
+        "n_listed_in_space": 2912,
+        "n_deg": 266,
+        "n_mask": 115,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.1381563387439814,
+        "per_sample_r": [
+          0.27333404672938433,
+          0.2732271333580295,
+          0.3023576695459521
+        ],
+        "sign_acc_unclamped": 0.3130434782608696,
+        "sign_acc_pred_unclamped": 0.6173913043478261,
+        "sign_agree_r1": 0.3220064724919094,
+        "sign_agree_shuffle_mean": 0.9598711452510196,
+        "sign_agree_shuffle_sd": 0.0025225164393648477,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": 0.28307783943920206,
+        "r_listed_free": 0.12205058873342745,
+        "r_deg": 0.016857205797304955,
+        "r_all": -0.015829708731426247,
+        "r_top5": -0.19326835465443892,
+        "r_model_only": 0.25453521477555835,
+        "r_resid": 0.3161025837781621,
+        "spearman": 0.2556300796969936,
+        "sign_acc_list_self": 0.05217391304347826,
+        "sign_acc_pred_list_self": 0.7130434782608696,
+        "overlap_k": 100,
+        "overlap100": 0.89,
+        "r_prior": 0.2732271333580295,
+        "r_prior_all": -0.016519472763275516,
+        "nr": 0.013554036664422285,
+        "baselines": {
+          "mean_shift": 0.2732271333580295,
+          "cellline": 0.5438823860421205,
+          "freq": -0.25453521477555835,
+          "shuffled": 0.273235212683732,
+          "const_up": 0.27326289603372883,
+          "neg_prior": -0.2732271333580295,
+          "meanrev": 0.6802984995647106
+        },
+        "ablation_r_listed": {
+          "v3cap": 0.32391150732793605,
+          "official": 0.32391150732793605
+        }
+      },
+      "P16__Tcell": {
+        "cond_id": "P16__Tcell",
+        "pid": "P16",
+        "celltype": "Tcell",
+        "n_files": 3,
+        "n_lists_parsed": 3,
+        "n_listed": 1653,
+        "n_listed_union": 2441,
+        "n_files_short": 0,
+        "short_list_rate": 0.0,
+        "n_files_degenerate": 0,
+        "degenerate": false,
+        "sizes_raw_before_dedup": [
+          4096,
+          4096,
+          4096
+        ],
+        "n_dup_removed": 7097,
+        "list_sizes": [
+          1653,
+          1763,
+          1775
+        ],
+        "n_listed_in_space": 2441,
+        "n_deg": 466,
+        "n_mask": 88,
+        "mask_source": "deg",
+        "mask_fallback": false,
+        "sample_agreement": 0.17339503024253644,
+        "per_sample_r": [
+          -0.7172451988594823,
+          -0.71725740858666,
+          -0.7172451988594823
+        ],
+        "sign_acc_unclamped": 0.3411764705882353,
+        "sign_acc_pred_unclamped": 0.2,
+        "sign_agree_r1": 0.34743991640543365,
+        "sign_agree_shuffle_mean": 0.945647969413366,
+        "sign_agree_shuffle_sd": 0.003206186359192473,
+        "sign_agree_r1_perm_mean": NaN,
+        "sign_agree_r1_perm_sd": NaN,
+        "sign_agree_r1_perm_z": NaN,
+        "r_listed": -0.7172494005752504,
+        "r_listed_free": -0.3451094851095923,
+        "r_deg": -0.5958744596521939,
+        "r_all": -0.3184331769210688,
+        "r_top5": -0.37477364148142134,
+        "r_model_only": 0.029229945932616838,
+        "r_resid": 0.04092620891762131,
+        "spearman": -0.6238596738403015,
+        "sign_acc_list_self": 0.011363636363636364,
+        "sign_acc_pred_list_self": 0.22727272727272727,
+        "overlap_k": 88,
+        "overlap100": 1.0,
+        "r_prior": -0.7172451988594823,
+        "r_prior_all": -0.31841710715238675,
+        "nr": -2.446776832384513e-06,
+        "baselines": {
+          "mean_shift": -0.7172451988594823,
+          "cellline": -0.7131592131777311,
+          "freq": -0.029229945932616838,
+          "shuffled": -0.7172526671800468,
+          "const_up": -0.7172494005752504,
+          "neg_prior": 0.7172451988594823,
+          "meanrev": 0.9429735172767385
+        },
+        "ablation_r_listed": {
+          "v3cap": -0.7203700219652904,
+          "official": -0.7203700219652904
+        }
+      }
+    },
+    "excluded": {},
+    "aggregate": {
+      "r_listed": {
+        "mean": 0.38796130969920445,
+        "ci95": [
+          0.17524285662811498,
+          0.5679320348601323
+        ],
+        "n": 15,
+        "median": 0.5479749322446786
+      },
+      "r_listed_free": {
+        "mean": 0.28935562911818485,
+        "ci95": [
+          0.15664652178578134,
+          0.41382665175801847
+        ],
+        "n": 15,
+        "median": 0.40722922025109903
+      },
+      "r_deg": {
+        "mean": 0.3721749461730703,
+        "ci95": [
+          0.15389625322731326,
+          0.5575213521133874
+        ],
+        "n": 15,
+        "median": 0.5032293469785505
+      },
+      "r_all": {
+        "mean": 0.25320521334563656,
+        "ci95": [
+          0.12244654572548921,
+          0.3689858714515926
+        ],
+        "n": 15,
+        "median": 0.34955645065485924
+      },
+      "r_top5": {
+        "mean": 0.3426549706753729,
+        "ci95": [
+          0.16117872437983313,
+          0.5131279915232223
+        ],
+        "n": 15,
+        "median": 0.48039276245812595
+      },
+      "r_prior": {
+        "mean": 0.3892724418445199,
+        "ci95": [
+          0.17501638448261805,
+          0.5694147391811465
+        ],
+        "n": 15,
+        "median": 0.5293324039770237
+      },
+      "r_prior_all": {
+        "mean": 0.2541027692977911,
+        "ci95": [
+          0.12314003810972521,
+          0.37072718439531505
+        ],
+        "n": 15,
+        "median": 0.3548982043534111
+      },
+      "nr": {
+        "mean": -0.0038092549332391845,
+        "ci95": [
+          -0.016074977617920882,
+          0.00799125538760617
+        ],
+        "n": 15,
+        "median": 5.0241175013046985e-05
+      },
+      "r_model_only": {
+        "mean": -0.03680795527011652,
+        "ci95": [
+          -0.15467642262618161,
+          0.06888230090910032
+        ],
+        "n": 14,
+        "median": 0.027731202247034244
+      },
+      "r_resid": {
+        "mean": 0.036770506428817795,
+        "ci95": [
+          -0.067013051637526,
+          0.14243913876639966
+        ],
+        "n": 14,
+        "median": 0.04519500618925882
+      },
+      "sign_acc_unclamped": {
+        "mean": 0.5368366266349811,
+        "ci95": [
+          0.4221070179081879,
+          0.6486634155987553
+        ],
+        "n": 15,
+        "median": 0.5996343692870201
+      },
+      "sign_acc_pred_unclamped": {
+        "mean": 0.6985864767901048,
+        "ci95": [
+          0.5836021519397265,
+          0.8015971248387411
+        ],
+        "n": 15,
+        "median": 0.7547892720306514
+      },
+      "sign_acc_list_self": {
+        "mean": 0.06506980989269652,
+        "ci95": [
+          0.024871314024026144,
+          0.10880064347742956
+        ],
+        "n": 15,
+        "median": 0.01079136690647482
+      },
+      "sign_acc_pred_list_self": {
+        "mean": 0.6820690108775671,
+        "ci95": [
+          0.5770170257758498,
+          0.7783823626465616
+        ],
+        "n": 15,
+        "median": 0.714828897338403
+      },
+      "sign_agree_r1": {
+        "mean": 0.389011439950614,
+        "ci95": [
+          0.3463879120760853,
+          0.4334382201241515
+        ],
+        "n": 15,
+        "median": 0.38461538461538464
+      },
+      "sign_agree_shuffle_mean": {
+        "mean": 0.9240603836883987,
+        "ci95": [
+          0.8935560654004248,
+          0.9495502271095053
+        ],
+        "n": 15,
+        "median": 0.945647969413366
+      },
+      "sign_agree_shuffle_sd": {
+        "mean": 0.0030291692704263505,
+        "ci95": [
+          0.002376769001395049,
+          0.0037009723254729176
+        ],
+        "n": 15,
+        "median": 0.002731473075472823
+      },
+      "sign_agree_r1_perm_z": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0,
+        "median": NaN
+      },
+      "overlap100": {
+        "mean": 0.51,
+        "ci95": [
+          0.37666666666666665,
+          0.6527666666666666
+        ],
+        "n": 15,
+        "median": 0.4
+      },
+      "spearman": {
+        "mean": 0.3469834022815203,
+        "ci95": [
+          0.1488092542202405,
+          0.5212023736837488
+        ],
+        "n": 15,
+        "median": 0.5344386454056707
+      },
+      "delta_r_listed_vs_prior": {
+        "mean": -0.0013111321453154736,
+        "ci95": [
+          -0.007522152637667685,
+          0.004311054948238093
+        ]
+      },
+      "delta_r_all_vs_prior": {
+        "mean": -0.0008975559521545209,
+        "ci95": [
+          -0.0037456168294708126,
+          0.0017570245040450093
+        ]
+      },
+      "r_resid_vs_zero": {
+        "mean": 0.036770506428817795,
+        "ci95": [
+          -0.067013051637526,
+          0.14243913876639966
+        ]
+      }
+    },
+    "baselines": {
+      "mean_shift": {
+        "r_mean": 0.3892724418445199,
+        "ci95": [
+          0.17501638448261805,
+          0.5694147391811465
+        ],
+        "delta_vs_model": {
+          "mean": -0.0013111321453154736,
+          "ci95": [
+            -0.007522152637667685,
+            0.004311054948238093
+          ]
+        }
+      },
+      "cellline": {
+        "r_mean": 0.5458257568675067,
+        "ci95": [
+          0.2980860304437724,
+          0.753525013728158
+        ],
+        "delta_vs_model": {
+          "mean": -0.1578644471683022,
+          "ci95": [
+            -0.2290908972206534,
+            -0.07478995319202739
+          ]
+        }
+      },
+      "freq": {
+        "r_mean": 0.11376193680846344,
+        "ci95": [
+          0.010456541158299016,
+          0.23299800631788176
+        ],
+        "delta_vs_model": {
+          "mean": 0.2439478935176193,
+          "ci95": [
+            0.038691516355496676,
+            0.43613236629047547
+          ]
+        }
+      },
+      "shuffled": {
+        "r_mean": 0.3929732955506992,
+        "ci95": [
+          0.1757449546078682,
+          0.5706783440011567
+        ],
+        "delta_vs_model": {
+          "mean": -0.005011985851494893,
+          "ci95": [
+            -0.0165651184372712,
+            0.002339021849107397
+          ]
+        }
+      },
+      "const_up": {
+        "r_mean": 0.38927877146526124,
+        "ci95": [
+          0.17501652423509362,
+          0.5694255238525321
+        ],
+        "delta_vs_model": {
+          "mean": -0.001317461766056772,
+          "ci95": [
+            -0.007531144738770625,
+            0.0042973883842780695
+          ]
+        }
+      },
+      "meanrev": {
+        "r_mean": 0.7423559478923315,
+        "ci95": [
+          0.6635467485537042,
+          0.817450638915413
+        ],
+        "delta_vs_model": {
+          "mean": -0.35439463819312705,
+          "ci95": [
+            -0.625434232660783,
+            -0.11861125323723849
+          ]
+        }
+      },
+      "neg_prior": {
+        "r_mean": -0.3892724418445199,
+        "ci95": [
+          -0.5694147391811465,
+          -0.17501638448261805
+        ],
+        "delta_vs_model": {
+          "mean": 0.7772337515437243,
+          "ci95": [
+            0.35093806480681816,
+            1.1373746473140007
+          ]
+        }
+      }
+    },
+    "aggregate_all": {
+      "r_listed": {
+        "mean": 0.38796130969920445,
+        "ci95": [
+          0.17524285662811498,
+          0.5679320348601323
+        ],
+        "n": 15,
+        "median": 0.5479749322446786
+      },
+      "r_listed_free": {
+        "mean": 0.28935562911818485,
+        "ci95": [
+          0.15664652178578134,
+          0.41382665175801847
+        ],
+        "n": 15,
+        "median": 0.40722922025109903
+      },
+      "r_deg": {
+        "mean": 0.3721749461730703,
+        "ci95": [
+          0.15389625322731326,
+          0.5575213521133874
+        ],
+        "n": 15,
+        "median": 0.5032293469785505
+      },
+      "r_all": {
+        "mean": 0.25320521334563656,
+        "ci95": [
+          0.12244654572548921,
+          0.3689858714515926
+        ],
+        "n": 15,
+        "median": 0.34955645065485924
+      },
+      "r_top5": {
+        "mean": 0.3426549706753729,
+        "ci95": [
+          0.16117872437983313,
+          0.5131279915232223
+        ],
+        "n": 15,
+        "median": 0.48039276245812595
+      },
+      "r_prior": {
+        "mean": 0.3892724418445199,
+        "ci95": [
+          0.17501638448261805,
+          0.5694147391811465
+        ],
+        "n": 15,
+        "median": 0.5293324039770237
+      },
+      "r_prior_all": {
+        "mean": 0.2541027692977911,
+        "ci95": [
+          0.12314003810972521,
+          0.37072718439531505
+        ],
+        "n": 15,
+        "median": 0.3548982043534111
+      },
+      "nr": {
+        "mean": -0.0038092549332391845,
+        "ci95": [
+          -0.016074977617920882,
+          0.00799125538760617
+        ],
+        "n": 15,
+        "median": 5.0241175013046985e-05
+      },
+      "r_model_only": {
+        "mean": -0.03680795527011652,
+        "ci95": [
+          -0.15467642262618161,
+          0.06888230090910032
+        ],
+        "n": 14,
+        "median": 0.027731202247034244
+      },
+      "r_resid": {
+        "mean": 0.036770506428817795,
+        "ci95": [
+          -0.067013051637526,
+          0.14243913876639966
+        ],
+        "n": 14,
+        "median": 0.04519500618925882
+      },
+      "sign_acc_unclamped": {
+        "mean": 0.5368366266349811,
+        "ci95": [
+          0.4221070179081879,
+          0.6486634155987553
+        ],
+        "n": 15,
+        "median": 0.5996343692870201
+      },
+      "sign_acc_pred_unclamped": {
+        "mean": 0.6985864767901048,
+        "ci95": [
+          0.5836021519397265,
+          0.8015971248387411
+        ],
+        "n": 15,
+        "median": 0.7547892720306514
+      },
+      "sign_acc_list_self": {
+        "mean": 0.06506980989269652,
+        "ci95": [
+          0.024871314024026144,
+          0.10880064347742956
+        ],
+        "n": 15,
+        "median": 0.01079136690647482
+      },
+      "sign_acc_pred_list_self": {
+        "mean": 0.6820690108775671,
+        "ci95": [
+          0.5770170257758498,
+          0.7783823626465616
+        ],
+        "n": 15,
+        "median": 0.714828897338403
+      },
+      "sign_agree_r1": {
+        "mean": 0.389011439950614,
+        "ci95": [
+          0.3463879120760853,
+          0.4334382201241515
+        ],
+        "n": 15,
+        "median": 0.38461538461538464
+      },
+      "sign_agree_shuffle_mean": {
+        "mean": 0.9240603836883987,
+        "ci95": [
+          0.8935560654004248,
+          0.9495502271095053
+        ],
+        "n": 15,
+        "median": 0.945647969413366
+      },
+      "sign_agree_shuffle_sd": {
+        "mean": 0.0030291692704263505,
+        "ci95": [
+          0.002376769001395049,
+          0.0037009723254729176
+        ],
+        "n": 15,
+        "median": 0.002731473075472823
+      },
+      "sign_agree_r1_perm_z": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0,
+        "median": NaN
+      },
+      "overlap100": {
+        "mean": 0.51,
+        "ci95": [
+          0.37666666666666665,
+          0.6527666666666666
+        ],
+        "n": 15,
+        "median": 0.4
+      },
+      "spearman": {
+        "mean": 0.3469834022815203,
+        "ci95": [
+          0.1488092542202405,
+          0.5212023736837488
+        ],
+        "n": 15,
+        "median": 0.5344386454056707
+      },
+      "delta_r_listed_vs_prior": {
+        "mean": -0.0013111321453154736,
+        "ci95": [
+          -0.007522152637667685,
+          0.004311054948238093
+        ]
+      },
+      "delta_r_all_vs_prior": {
+        "mean": -0.0008975559521545209,
+        "ci95": [
+          -0.0037456168294708126,
+          0.0017570245040450093
+        ]
+      },
+      "r_resid_vs_zero": {
+        "mean": 0.036770506428817795,
+        "ci95": [
+          -0.067013051637526,
+          0.14243913876639966
+        ]
+      }
+    },
+    "baselines_all": {
+      "mean_shift": {
+        "r_mean": 0.3892724418445199,
+        "ci95": [
+          0.17501638448261805,
+          0.5694147391811465
+        ],
+        "delta_vs_model": {
+          "mean": -0.0013111321453154736,
+          "ci95": [
+            -0.007522152637667685,
+            0.004311054948238093
+          ]
+        }
+      },
+      "cellline": {
+        "r_mean": 0.5458257568675067,
+        "ci95": [
+          0.2980860304437724,
+          0.753525013728158
+        ],
+        "delta_vs_model": {
+          "mean": -0.1578644471683022,
+          "ci95": [
+            -0.2290908972206534,
+            -0.07478995319202739
+          ]
+        }
+      },
+      "freq": {
+        "r_mean": 0.11376193680846344,
+        "ci95": [
+          0.010456541158299016,
+          0.23299800631788176
+        ],
+        "delta_vs_model": {
+          "mean": 0.2439478935176193,
+          "ci95": [
+            0.038691516355496676,
+            0.43613236629047547
+          ]
+        }
+      },
+      "shuffled": {
+        "r_mean": 0.3929732955506992,
+        "ci95": [
+          0.1757449546078682,
+          0.5706783440011567
+        ],
+        "delta_vs_model": {
+          "mean": -0.005011985851494893,
+          "ci95": [
+            -0.0165651184372712,
+            0.002339021849107397
+          ]
+        }
+      },
+      "const_up": {
+        "r_mean": 0.38927877146526124,
+        "ci95": [
+          0.17501652423509362,
+          0.5694255238525321
+        ],
+        "delta_vs_model": {
+          "mean": -0.001317461766056772,
+          "ci95": [
+            -0.007531144738770625,
+            0.0042973883842780695
+          ]
+        }
+      },
+      "meanrev": {
+        "r_mean": 0.7423559478923315,
+        "ci95": [
+          0.6635467485537042,
+          0.817450638915413
+        ],
+        "delta_vs_model": {
+          "mean": -0.35439463819312705,
+          "ci95": [
+            -0.625434232660783,
+            -0.11861125323723849
+          ]
+        }
+      },
+      "neg_prior": {
+        "r_mean": -0.3892724418445199,
+        "ci95": [
+          -0.5694147391811465,
+          -0.17501638448261805
+        ],
+        "delta_vs_model": {
+          "mean": 0.7772337515437243,
+          "ci95": [
+            0.35093806480681816,
+            1.1373746473140007
+          ]
+        }
+      }
+    },
+    "g4_pooled_size": 8899
+  },
+  "gates_detail": {
+    "g1": {
+      "rule": "r_model > r_prior 且差值 95% CI 下界 > 0（r_listed，delta 空间，主掩码）",
+      "verdict": "NOT SHOWN",
+      "evidence": {
+        "r_model_mean": 0.38796130969920445,
+        "r_prior_mean": 0.3892724418445199,
+        "delta_mean": -0.0013111321453154736,
+        "delta_ci95": [
+          -0.007522152637667685,
+          0.004311054948238093
+        ],
+        "r_model_only_mean": -0.03680795527011652,
+        "r_resid_mean": 0.036770506428817795,
+        "r_resid_ci95": [
+          -0.067013051637526,
+          0.14243913876639966
+        ],
+        "n_conditions": 15
+      }
+    },
+    "g2": {
+      "rule": "r_all 差值 95% CI 下界 > -0.01（全基因池，prior_all 对照）",
+      "verdict": "SHOWN",
+      "evidence": {
+        "r_all_model": 0.25320521334563656,
+        "r_all_prior": 0.2541027692977911,
+        "delta_mean": -0.0008975559521545209,
+        "delta_ci95": [
+          -0.0037456168294708126,
+          0.0017570245040450093
+        ]
+      }
+    },
+    "g3": {
+      "rule": "sign_acc_unclamped >= 0.52 且 overlap100 >= 0.05（主掩码，δ̂ 方向需在 sign_clamp=False 下测）",
+      "verdict": "SHOWN",
+      "evidence": {
+        "sign_acc_unclamped_mean": 0.5368366266349811,
+        "sign_acc_unclamped_ci95": [
+          0.4221070179081879,
+          0.6486634155987553
+        ],
+        "sign_acc_list_self_mean": 0.06506980989269652,
+        "sign_acc_pred_unclamped_mean": 0.6985864767901048,
+        "overlap100_mean": 0.51,
+        "overlap100_ci95": [
+          0.37666666666666665,
+          0.6527666666666666
+        ]
+      }
+    },
+    "g4": {
+      "rule": "跨条件 Spearman >= 0.1（主统计条件掩码内 pooled 的 pred_delta vs true_delta）",
+      "verdict": "SHOWN",
+      "evidence": {
+        "spearman_pooled": 0.3965290845916314,
+        "spearman_per_cond_mean": 0.3469834022815203,
+        "n_conditions": 15
+      }
+    },
+    "g5": {
+      "verdict": "pending",
+      "evidence": {
+        "note": "Track-B 需 decoder_b.json；用 --g5-from 注入"
+      }
+    }
+  },
+  "ablations": [
+    {
+      "name": "v3cap",
+      "r_listed": 0.39599007950015613,
+      "ci95": [
+        0.1769698496847735,
+        0.5745892010979086
+      ],
+      "delta_vs_main": {
+        "mean": 0.008028769800951666,
+        "ci95": [
+          -0.0010939843575661142,
+          0.018892484779964216
+        ]
+      },
+      "decoder_path": "model/decoders_local/final_a_v3cap"
+    },
+    {
+      "name": "official",
+      "r_listed": 0.39599007950015613,
+      "ci95": [
+        0.1769698496847735,
+        0.5745892010979086
+      ],
+      "delta_vs_main": {
+        "mean": 0.008028769800951666,
+        "ci95": [
+          -0.0010939843575661142,
+          0.018892484779964216
+        ]
+      },
+      "decoder_path": "model/decoders_local/final_a_v2u1000"
+    }
+  ]
+}

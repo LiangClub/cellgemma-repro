@@ -1,0 +1,369 @@
+{
+ "generated_at": "2026-12-08T14:41:47",
+ "inputs": {
+  "pairs": "datasets/atlas-zuominglei/pairs/cohort_hold15.npz",
+  "prior_from": "datasets/atlas-zuominglei/pairs/cohort_train67.npz",
+  "gen_dir": "runs/final/gen_a_hold",
+  "cap_cut": 150,
+  "rank_scope": "sign"
+ },
+ "per_decoder": {
+  "v3": {
+   "decoder_path": "model/decoders_local/final_a_v3",
+   "rank_scope": "sign",
+   "n_lists": 45,
+   "full": {
+    "n_rows": 85819,
+    "rank_pearson_full": 0.049743152958674854,
+    "n_in_cap": 8620,
+    "rank_pearson_in_cap": 0.11232894760659892,
+    "rank_spearman_full": -0.01965257137182284,
+    "buckets": [
+     {
+      "rank_lo": 1,
+      "rank_hi": 50,
+      "n": 2982,
+      "mean_delta": -0.005069681066094185,
+      "std_delta": 0.016537347095275295,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 51,
+      "rank_hi": 150,
+      "n": 5638,
+      "mean_delta": -0.002073501706727871,
+      "std_delta": 0.011334112738069701,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 151,
+      "rank_hi": 300,
+      "n": 8144,
+      "mean_delta": -0.000974016075232607,
+      "std_delta": 0.006557680616258152,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 301,
+      "rank_hi": 600,
+      "n": 16131,
+      "mean_delta": -0.0011152890427140543,
+      "std_delta": 0.006437343062170569,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 601,
+      "rank_hi": null,
+      "n": 52924,
+      "mean_delta": -0.0012175390933628887,
+      "std_delta": 0.00741804277674766,
+      "median_delta": 0.0
+     }
+    ],
+    "mean_delta_le150": -0.0031099990210701387,
+    "mean_delta_gt150": -0.0011704834705352695
+   },
+   "cap_aligned": {
+    "n_rows": 8620,
+    "rank_pearson_full": 0.12034196007498574,
+    "n_in_cap": 8620,
+    "rank_pearson_in_cap": 0.12034196007498574,
+    "rank_spearman_full": 0.15984854766381404,
+    "buckets": [
+     {
+      "rank_lo": 1,
+      "rank_hi": 50,
+      "n": 2982,
+      "mean_delta": -0.0043034397786489995,
+      "std_delta": 0.013573757216160734,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 51,
+      "rank_hi": 150,
+      "n": 5638,
+      "mean_delta": -0.0017309701381262312,
+      "std_delta": 0.009496730718948031,
+      "median_delta": 0.0
+     }
+    ],
+    "mean_delta_le150": -0.00262088944996369,
+    "mean_delta_gt150": NaN
+   },
+   "per_cond_spearman_full_mean": -0.15981749703031664,
+   "per_cond_spearman_cap_mean": 0.2538392382630701,
+   "per_cond_spearman_full": {
+    "P12__Bcell": 0.06794131160097867,
+    "P12__Epithelial": 0.019365186336857316,
+    "P12__Myeloid": -0.35184670016822966,
+    "P12__Stromal": -0.3939262723648769,
+    "P12__Tcell": -0.282238103898444,
+    "P13__Bcell": 0.1074933518192226,
+    "P13__Epithelial": 0.15624431347675802,
+    "P13__Myeloid": -0.3370880405196986,
+    "P13__Stromal": -0.400417869723356,
+    "P13__Tcell": -0.3221408170410569,
+    "P16__Bcell": -0.019077355685106167,
+    "P16__Epithelial": -0.25890427460476967,
+    "P16__Myeloid": 0.19689293209496828,
+    "P16__Stromal": -0.26095246018713486,
+    "P16__Tcell": -0.31860765659086193
+   },
+   "per_cond_spearman_cap": {
+    "P12__Bcell": 0.23283872666477853,
+    "P12__Epithelial": 0.24708700987176133,
+    "P12__Myeloid": NaN,
+    "P12__Stromal": NaN,
+    "P12__Tcell": NaN,
+    "P13__Bcell": 0.38288395953980775,
+    "P13__Epithelial": 0.24165453501337283,
+    "P13__Myeloid": NaN,
+    "P13__Stromal": NaN,
+    "P13__Tcell": NaN,
+    "P16__Bcell": 0.30313058592185493,
+    "P16__Epithelial": 0.21618009095740973,
+    "P16__Myeloid": 0.15309975987250565,
+    "P16__Stromal": NaN,
+    "P16__Tcell": NaN
+   }
+  },
+  "v3cap": {
+   "decoder_path": "model/decoders_local/final_a_v3cap",
+   "rank_scope": "sign",
+   "n_lists": 45,
+   "full": {
+    "n_rows": 85819,
+    "rank_pearson_full": 0.6806664630070327,
+    "n_in_cap": 8620,
+    "rank_pearson_in_cap": 0.1146356734334081,
+    "rank_spearman_full": 0.6606525771817892,
+    "buckets": [
+     {
+      "rank_lo": 1,
+      "rank_hi": 50,
+      "n": 2982,
+      "mean_delta": -0.0046286874027927595,
+      "std_delta": 0.02467437032204225,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 51,
+      "rank_hi": 150,
+      "n": 5638,
+      "mean_delta": -0.0011108864647293593,
+      "std_delta": 0.008653466289176737,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 151,
+      "rank_hi": 300,
+      "n": 8144,
+      "mean_delta": 0.0015487727339203938,
+      "std_delta": 0.005176188147823844,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 301,
+      "rank_hi": 600,
+      "n": 16131,
+      "mean_delta": 0.021610213088433784,
+      "std_delta": 0.022470401170783617,
+      "median_delta": 0.017422528937458992
+     },
+     {
+      "rank_lo": 601,
+      "rank_hi": null,
+      "n": 52924,
+      "mean_delta": 0.05981318078269451,
+      "std_delta": 0.04021454559324239,
+      "median_delta": 0.06433779001235962
+     }
+    ],
+    "mean_delta_le150": -0.0023278333785698535,
+    "mean_delta_gt150": 0.04568401575432191
+   },
+   "cap_aligned": {
+    "n_rows": 8620,
+    "rank_pearson_full": 0.059326495230532544,
+    "n_in_cap": 8620,
+    "rank_pearson_in_cap": 0.059326495230532544,
+    "rank_spearman_full": -0.27277762121682847,
+    "buckets": [
+     {
+      "rank_lo": 1,
+      "rank_hi": 50,
+      "n": 2982,
+      "mean_delta": -0.006265338191079275,
+      "std_delta": 0.040374462648543975,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 51,
+      "rank_hi": 150,
+      "n": 5638,
+      "mean_delta": -0.002307791533735828,
+      "std_delta": 0.02523676544735577,
+      "median_delta": 0.0
+     }
+    ],
+    "mean_delta_le150": -0.0036768639388632244,
+    "mean_delta_gt150": NaN
+   },
+   "per_cond_spearman_full_mean": 0.5994023544257049,
+   "per_cond_spearman_cap_mean": -0.34561814385587025,
+   "per_cond_spearman_full": {
+    "P12__Bcell": 0.5130155965809433,
+    "P12__Epithelial": 0.563641912905838,
+    "P12__Myeloid": 0.37989474585872274,
+    "P12__Stromal": 0.20047273454970158,
+    "P12__Tcell": 0.7688568527699499,
+    "P13__Bcell": 0.8162411207652965,
+    "P13__Epithelial": 0.6314708764563935,
+    "P13__Myeloid": 0.6931428162043284,
+    "P13__Stromal": 0.5773112223187026,
+    "P13__Tcell": 0.640052030763324,
+    "P16__Bcell": 0.7767552364858422,
+    "P16__Epithelial": 0.2765042128899487,
+    "P16__Myeloid": 0.7189437038669245,
+    "P16__Stromal": 0.654501472544402,
+    "P16__Tcell": 0.780230781425256
+   },
+   "per_cond_spearman_cap": {
+    "P12__Bcell": 0.029981397751621553,
+    "P12__Epithelial": -0.10567548717658941,
+    "P12__Myeloid": -0.4700309418800091,
+    "P12__Stromal": -0.565794512341529,
+    "P12__Tcell": -0.6568303300906252,
+    "P13__Bcell": 0.005217705395882288,
+    "P13__Epithelial": 0.03562417219719269,
+    "P13__Myeloid": -0.6356448945334224,
+    "P13__Stromal": -0.5537351110173333,
+    "P13__Tcell": -0.643991291154197,
+    "P16__Bcell": -0.22129907034761,
+    "P16__Epithelial": 0.03870690393231171,
+    "P16__Myeloid": -0.3188754158854907,
+    "P16__Stromal": -0.4309741966660559,
+    "P16__Tcell": -0.6909510860222001
+   }
+  },
+  "official": {
+   "decoder_path": "model/decoders_local/final_a_v2u1000",
+   "rank_scope": "sign",
+   "n_lists": 45,
+   "full": {
+    "n_rows": 85819,
+    "rank_pearson_full": 0.6806664630070327,
+    "n_in_cap": 8620,
+    "rank_pearson_in_cap": 0.1146356734334081,
+    "rank_spearman_full": 0.6606525771817892,
+    "buckets": [
+     {
+      "rank_lo": 1,
+      "rank_hi": 50,
+      "n": 2982,
+      "mean_delta": -0.0046286874027927595,
+      "std_delta": 0.02467437032204225,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 51,
+      "rank_hi": 150,
+      "n": 5638,
+      "mean_delta": -0.0011108864647293593,
+      "std_delta": 0.008653466289176737,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 151,
+      "rank_hi": 300,
+      "n": 8144,
+      "mean_delta": 0.0015487727339203938,
+      "std_delta": 0.005176188147823844,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 301,
+      "rank_hi": 600,
+      "n": 16131,
+      "mean_delta": 0.021610213088433784,
+      "std_delta": 0.022470401170783617,
+      "median_delta": 0.017422528937458992
+     },
+     {
+      "rank_lo": 601,
+      "rank_hi": null,
+      "n": 52924,
+      "mean_delta": 0.05981318078269451,
+      "std_delta": 0.04021454559324239,
+      "median_delta": 0.06433779001235962
+     }
+    ],
+    "mean_delta_le150": -0.0023278333785698535,
+    "mean_delta_gt150": 0.04568401575432191
+   },
+   "cap_aligned": {
+    "n_rows": 8620,
+    "rank_pearson_full": 0.059326495230532544,
+    "n_in_cap": 8620,
+    "rank_pearson_in_cap": 0.059326495230532544,
+    "rank_spearman_full": -0.27277762121682847,
+    "buckets": [
+     {
+      "rank_lo": 1,
+      "rank_hi": 50,
+      "n": 2982,
+      "mean_delta": -0.006265338191079275,
+      "std_delta": 0.040374462648543975,
+      "median_delta": 0.0
+     },
+     {
+      "rank_lo": 51,
+      "rank_hi": 150,
+      "n": 5638,
+      "mean_delta": -0.002307791533735828,
+      "std_delta": 0.02523676544735577,
+      "median_delta": 0.0
+     }
+    ],
+    "mean_delta_le150": -0.0036768639388632244,
+    "mean_delta_gt150": NaN
+   },
+   "per_cond_spearman_full_mean": 0.5994023544257049,
+   "per_cond_spearman_cap_mean": -0.34561814385587025,
+   "per_cond_spearman_full": {
+    "P12__Bcell": 0.5130155965809433,
+    "P12__Epithelial": 0.563641912905838,
+    "P12__Myeloid": 0.37989474585872274,
+    "P12__Stromal": 0.20047273454970158,
+    "P12__Tcell": 0.7688568527699499,
+    "P13__Bcell": 0.8162411207652965,
+    "P13__Epithelial": 0.6314708764563935,
+    "P13__Myeloid": 0.6931428162043284,
+    "P13__Stromal": 0.5773112223187026,
+    "P13__Tcell": 0.640052030763324,
+    "P16__Bcell": 0.7767552364858422,
+    "P16__Epithelial": 0.2765042128899487,
+    "P16__Myeloid": 0.7189437038669245,
+    "P16__Stromal": 0.654501472544402,
+    "P16__Tcell": 0.780230781425256
+   },
+   "per_cond_spearman_cap": {
+    "P12__Bcell": 0.029981397751621553,
+    "P12__Epithelial": -0.10567548717658941,
+    "P12__Myeloid": -0.4700309418800091,
+    "P12__Stromal": -0.565794512341529,
+    "P12__Tcell": -0.6568303300906252,
+    "P13__Bcell": 0.005217705395882288,
+    "P13__Epithelial": 0.03562417219719269,
+    "P13__Myeloid": -0.6356448945334224,
+    "P13__Stromal": -0.5537351110173333,
+    "P13__Tcell": -0.643991291154197,
+    "P16__Bcell": -0.22129907034761,
+    "P16__Epithelial": 0.03870690393231171,
+    "P16__Myeloid": -0.3188754158854907,
+    "P16__Stromal": -0.4309741966660559,
+    "P16__Tcell": -0.6909510860222001
+   }
+  }
+ }
+}

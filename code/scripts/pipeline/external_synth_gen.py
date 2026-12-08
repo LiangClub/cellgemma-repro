@@ -26,10 +26,13 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--limit", type=int, default=0, help="only the first N prompt records (0 = all)")
     args = ap.parse_args(argv)
 
     os.makedirs(args.out, exist_ok=True)
     recs = [json.loads(line) for line in open(args.prompts, encoding="utf-8") if line.strip()]
+    if args.limit:
+        recs = recs[:args.limit]
     rng = random.Random(args.seed)
     n_written = 0
     for rec in recs:
