@@ -175,3 +175,4 @@
 - 同步启动 `handoff-writer` 子智能体撰写 `docs/70-handoff-summary.md`（供其他 agent 审核与新方向）。
 - 2026-12-08 11:03 · docs/71-guide-vs-our-impl.md：对照外部指南，官方 decoder 13 维/2,619 参数 vs 指南 3G 网络；指南 §3.2 路线已被 v2+meanrev 证伪（0.472→no_xbase 0.019，meanrev 0.573）；采纳「残差目标+按批次各训+13 维基线」。
 
+- 2026-12-08 11:13 · E-N18：按外部 49 例指南的去混淆 8 维 decoder 实测，r_model 0.2917 / prior 0.3290 / meanrev 0.5449（79 条件、5 折患者级）→ 输入端去混淆无效，须目标端扣 meanrev。docs/72。
