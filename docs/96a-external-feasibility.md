@@ -199,9 +199,9 @@
 ```bash
 # 容器内（cd /work）
 export PYTHONPATH=/work/code
-python code/scripts/pipeline/external_prompts.py --cohort gse343205          # 129 例 → reports/external_prompts/gse343205/
-python code/scripts/pipeline/external_prompts.py --cohort gse207422          # 24 例 → reports/external_prompts/gse207422/
-python code/scripts/pipeline/external_prompts.py --cohort gse207422-scrna    # 只出 inventory.json（不可验证，见 §5）
+python code/scripts/pipeline/external_prompts.py --cohort gse343205 --regime global   # 129 例 → reports/external_prompts/gse343205/
+python code/scripts/pipeline/external_prompts.py --cohort gse207422 --regime global   # 24 例 → reports/external_prompts/gse207422/
+python code/scripts/pipeline/external_prompts.py --cohort gse207422-scrna             # 只出 inventory.json（不可验证，见 §5）
 
 # GPU 阶段（等 gen_b_hold/_DONE，先报备）：生成 + 双路线解码
 python code/scripts/pipeline/external_gen.py --cohort gse343205 --dry-run          # 预算核对（只读 jsonl）
@@ -228,6 +228,25 @@ python code/scripts/pipeline/eval_cohort_decoder.py \
 
 产物：`prompts.jsonl`（每行：sample/split/y/prompt/prompt_sha256/prompt_len/source_genes/source_values/source_ranks 等）、`baseline.npz`（`X` float32 n×18,238 + `genes` + `samples` + `y`）、`stats.json`（覆盖率、列表统计、prompt 长度、与内部 Jaccard）、`inventory.json`（仅 scRNA）。
 
+### 8.1 生成 regime 改为 `global`（2026-12-08，按 lead 裁决）
+
+早期版本的 `external_prompts.py` 用 `regime="unconditioned"`（**无先验块**），与内部 A 轨当时被硬编码的写法一致；但 docs/90 §327 已把那个硬编码判定为对论文 Table M.2 的实质偏离并修掉，容器里的 `gen_pairs_bulk.py` 现在是 `--regime` 默认 `global`。因此外部生成必须同步改成 `global`，否则外部列表与内部 A 轨**不是同一个 Stage-1 分布**，R1/R2 的解码差异无法归因。
+
+现在的口径（`external_prompts.py --regime global`，默认）：
+
+| 项 | 内部（`gen_pairs_bulk.py`） | 外部（`external_prompts.py`） |
+|---|---|---|
+| 指令文本 | `REGIMES["global"]`（"Using the details below…"） | 同一份 `prompt.py`，逐字相同 |
+| 先验块 | `Mean Global prediction: <top-1000>` | 同 |
+| Δ̄ 来源 | `cohort_pairs.npz` 的 67 个训练条件（全部 − P12/P13/P16） | 同（外部病人本来就不在内部队列里，没有可排除项） |
+| Δ̄ 定义 | `mean_c(mean_i pert_pb − mean_i pre_pb)` | 同 |
+| 基因空间 | 36,129（npz 原生，含 Ensembl 无 symbol 的基因） | 18,238（模型词表；Δ̄ 按 symbol 映射，17,676/18,238 命中） |
+| 先验块基因 | top-1000 正值 | top-1000 正值，**与内部重合 902/1000（Jaccard 0.821）**；差的 98 个是 `AC002451.1` 这类 Ensembl-only ID，不在模型词表里 |
+| Source 表达 | 单细胞 pseudobulk `pre_pb` | bulk TPM → CP10K → log1p |
+| Cell name / 描述 | `patient tissue` + 单细胞描述 | `NSCLC tumor` + bulk 描述 |
+
+已核实：129 + 24 条 prompt 全部通过 `check_prompt_contract(prompt, "global")`，`Mean Global prediction:` 恰好出现一次，无其它 regime 的字段；`prompt_len` 为 13,055 字符（GSE343205）/ 13,011 字符（GSE207422），每条 `source_genes` 恰 1000 个；`stats.json` 的 `prior` 块记录 `n_conditions=67`、`excluded_patients=[P12,P13,P16]`、`n_genes_mapped=17,676`、`mean|Δ̄|=0.0194`、正值基因 7,587。旧 `unconditioned` prompt 若需要，可用 `--regime unconditioned` 重跑（仅作敏感性，不与内部主结果混用）。
+
 ---
 
 ## 9. 结论与下一步
@@ -237,4 +256,4 @@ python code/scripts/pipeline/eval_cohort_decoder.py \
 - **scRNA**：不可验证（0 配对、0 阳性），不跑 GPU。
 - **口径已修（lead 裁决 1）**：内部 R2 的 x_base 错配已修复并重算（§7.1），v1 数字作废；外部两口径都跑，**主表用 `prior_add`**。
 - **外部结果必须并列三基线**（lead 裁决 4）：B-clinical / B-signature / B-random-list；另加**先验零信息基线**（§4.5 的 prior mean-shift，已算出 GSE343205 AUC 0.702、GSE207422 0.830）——decoder 不显著超过这条线就不得写"有效"。
-- **执行顺序（lead 裁决 3）**：B 轨 > 外部；B 轨完成 + `/work/runs/final/gen_b_hold/_DONE` 出现且 `nvidia-smi` 0% 后再申请 GPU：129 例 M=1 生成（≈1.6 h）→ R1/R2 解码 → GSE207422 24 例（≈18 min）→ `reports/route1_external.json` / `reports/route2_external.json` / `docs/96-external-results.md`。
+- **执行顺序（lead 裁决，2026-12-08 17:05 更新）**：外部排到 **B 轨之后**，不降 token（保持 8192，与内部一致）。B-hold `_DONE` 后先跑 **GSE207422（24 条）**出「双路线 + 三基线」完整小队列结果，再跑 **GSE343205（129 条）**。实测吞吐 **2.5 min/条**（8192 token，批 4），故 24 条 ≈1 h、129 条 ≈5.4 h；早期估算的 45 s/条（≈1.6 h）偏乐观，已作废。产物：`reports/route{1,2}_external_<cohort>.json` + **`docs/96b-external-results.md`**（`docs/96-external-results.md` 为早期骨架，保留数据/指标表，判定以 96b 为准）。

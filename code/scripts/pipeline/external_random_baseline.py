@@ -43,6 +43,43 @@ from cellgemma_qa.decoder import Decoder  # noqa: E402
 IMM4 = ("ifng_18", "cytolytic", "exhaustion", "t_cell_inflamed")
 
 
+def spearman(a: np.ndarray, b: np.ndarray) -> float:
+    a = np.asarray(a, float)
+    b = np.asarray(b, float)
+    ok = np.isfinite(a) & np.isfinite(b)
+    if ok.sum() < 3:
+        return float("nan")
+    ra, rb = _rankdata(a[ok]), _rankdata(b[ok])
+    ra = ra - ra.mean()
+    rb = rb - rb.mean()
+    den = np.sqrt((ra ** 2).sum() * (rb ** 2).sum())
+    return float((ra * rb).sum() / den) if den > 0 else float("nan")
+
+
+def _rankdata(x: np.ndarray) -> np.ndarray:
+    order = np.argsort(x, kind="mergesort")
+    ranks = np.empty(len(x), float)
+    sv = x[order]
+    i = 0
+    while i < len(sv):
+        j = i
+        while j + 1 < len(sv) and sv[j + 1] == sv[i]:
+            j += 1
+        ranks[order[i:j + 1]] = 0.5 * (i + j) + 1.0
+        i = j + 1
+    return ranks
+
+
+def ols_resid(z: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Residual of z on [1, b] (least squares) -- removes the part of the decoder
+    score that is a linear function of the immune-hot baseline."""
+    z = np.asarray(z, float)
+    b = np.asarray(b, float)
+    A = np.column_stack([np.ones(len(b)), b])
+    coef, *_ = np.linalg.lstsq(A, z, rcond=None)
+    return z - A @ coef
+
+
 def rank_auc(y: np.ndarray, s: np.ndarray) -> float:
     y = np.asarray(y).astype(int)
     s = np.asarray(s, float)
@@ -121,6 +158,8 @@ def main() -> int:
     ap.add_argument("--n-rep", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="")
+    ap.add_argument("--scores-npz", default="",
+                    help="dump per-sample scores (all/listed) for real and each null source")
     args = ap.parse_args()
 
     root = "/work/reports/external_prompts/%s" % args.cohort
@@ -161,6 +200,17 @@ def main() -> int:
            "n_rep": args.n_rep, "seed": args.seed, "dbar_conds": n_cond,
            "imm_signatures": list(IMM4), "decoders": {}}
 
+    # No-information reference on the SAME samples: B-signature baseline of
+    # docs/96a §4.5.1 (mean over the 4 immune signatures of the sample's own
+    # expression, fixed denominator).  Its AUC is the number any list-driven
+    # displacement has to beat; it is also the covariate the decoder score is
+    # residualised on, because a decoder whose |delta| scales with x_base will
+    # otherwise inherit "immune-hot tumours respond better".
+    base = np.array([float(np.mean([X[i][ix].mean() for ix in sig_idx])) for i in range(len(recs))], float)
+    res["auc_baseline"] = rank_auc(y, base)
+    print(f"[{args.cohort}] baseline (B-signature) auc={res['auc_baseline']:.3f}", flush=True)
+    scores = {"y": y, "baseline": base}
+
     for dpath in [p.strip() for p in args.decoders.split(",") if p.strip()]:
         if not os.path.isdir(dpath):
             print("skip", dpath)
@@ -181,6 +231,13 @@ def main() -> int:
                         "cov_listed_mean": float(np.mean([s["cov_listed"] for s in real_scores])),
                         "cov_total": int(real_scores[0]["cov_total"]) if real_scores else 0,
                         "n_items_median": float(np.median([len(r) for r in real_items]))}
+        ra = np.array([s["all"] for s in real_scores], float)
+        rl = np.array([s["listed"] for s in real_scores], float)
+        scores[f"{name}/real"] = np.vstack([ra, rl])
+        # does the decoder score just re-express the immune-hot baseline?
+        rows["real"]["spearman_vs_baseline"] = spearman(ra, base)
+        rows["real"]["auc_resid_all"] = rank_auc(y, ols_resid(ra, base))
+        rows["real"]["auc_resid_listed"] = rank_auc(y, ols_resid(rl, base))
 
         # --- null_gene / shuffle_ord / shuffle_sgn
         space = np.arange(len(genes))
@@ -207,6 +264,10 @@ def main() -> int:
                 auc_all.append(rank_auc(y, np.array([s["all"] for s in sc])))
                 auc_listed.append(rank_auc(y, np.array([s["listed"] for s in sc])))
                 covs.append(float(np.mean([s["cov_listed"] for s in sc])))
+                sc_all = np.array([s["all"] for s in sc], float)
+                sc_listed = np.array([s["listed"] for s in sc], float)
+            owners = {"null_gene": "null_gene", "shuffle_ord": "shuffle_ord", "shuffle_sgn": "shuffle_sgn"}
+            scores[f"{name}/{owners[src]}"] = np.vstack([sc_all, sc_listed])
             a = np.array([v for v in auc_all if not np.isnan(v)], float)
             al = np.array([v for v in auc_listed if not np.isnan(v)], float)
             rows[src] = {
@@ -223,12 +284,18 @@ def main() -> int:
                   f"[{rows[src]['auc_all_p2_5']:.3f},{rows[src]['auc_all_p97_5']:.3f}] "
                   f"auc_listed={rows[src]['auc_listed_mean']:.3f} cov={rows[src]['cov_listed_mean']:.1f}")
         print(f"  {name:22s} {'real':12s} auc_all={rows['real']['auc_all']:.3f} "
-              f"auc_listed={rows['real']['auc_listed']:.3f} cov={rows['real']['cov_listed_mean']:.1f}")
+              f"auc_listed={rows['real']['auc_listed']:.3f} cov={rows['real']['cov_listed_mean']:.1f} "
+              f"| resid_all={rows['real']['auc_resid_all']:.3f} "
+              f"resid_listed={rows['real']['auc_resid_listed']:.3f} "
+              f"rho_vs_base={rows['real']['spearman_vs_baseline']:.3f}")
         res["decoders"][name] = rows
 
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     json.dump(res, open(out_path, "w"), indent=1)
     print("wrote", out_path)
+    if args.scores_npz:
+        np.savez_compressed(args.scores_npz, **scores)
+        print("wrote", args.scores_npz)
     return 0
 
 

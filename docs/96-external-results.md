@@ -1,6 +1,7 @@
 # 96 · 外部队列验证结果（NSCLC：GSE343205 / GSE207422）
 
-> 状态：**CPU 部分已完成**（盘点、可行性、prompt 构造、先验零信息基线）；**GPU 部分待跑**（等 B 轨完成 + `runs/final/gen_b_hold/_DONE` + `nvidia-smi` 归零 → 报备 lead 后启动）。
+> 状态：**CPU 部分已完成**（盘点、可行性、prompt 构造、三条基线 + 先验零信息基线）；**GPU 部分待跑**（外部排在 B 轨之后，`runs/final/gen_b_hold/_DONE` 出现 + `nvidia-smi` 归零 → 报备 lead 后启动）。
+> **判定与最终结果以 [96b](96b-external-results.md) 为准**（预登记判定表写于生成之前）；本文件保留数据表、指标口径与基线明细。
 > 规格：`docs/94-two-route-eval.md`；可行性：`docs/96a-external-feasibility.md`（本文件的每一个"不可算"都能在 96a §3/§5 找到证据链）。
 > 双路线：**R1** = 零样本官方 decoder（`model/decoders/*`，13 个中选优，主用 `k562`/`tahoe`）；**R2** = 队列微调 decoder（`model/decoders_local/final_a`）。
 
@@ -90,8 +91,10 @@ decoder 路线在外部"有增量"当且仅当同时满足：
 
 ## 5. 生成与解码口径（GPU 阶段）
 
-- 生成：`external_gen.py`，M=1，`max_new_tokens=8192`，`batch=4`，seed 固定；输出 `reports/external_gen/<cohort>/gen_<sample>_s0.txt`（每行一个 `+GENE`/`-GENE`）。退化判定：`n_items < 100` 记为退化（**报告，不剔除**）。
-- 解码：`external_eval.py`，`task_index=7`，`rank_scope="sign"`，**主口径 `x_base = clip(x_base_pre + Δ̄, 0)`**（与 `train_decoder.py:101-113` 同式；`sample` 口径作敏感性）；`Δ̄` 取训练条件均值（外部无训练条件 → 用内部 67 个训练条件的 `Δ̄`，这是唯一可行选择，需在结果里声明）。
+- 生成：`external_gen.py`，M=1，`max_new_tokens=8192`，`batch=4`，`seed=0`，采样 `T=0.7`；输出 `reports/external_gen/<cohort>/gen_<sample>_s0.txt`（每行一个 `+GENE`/`-GENE`）。退化判定：`n_items < 100` 记为退化（**报告，不剔除**）。
+- **Stage-1 regime = `global`**（2026-12-08 lead 裁决）：prompt 含 `Mean Global prediction:` 先验块，Δ̄ 取内部 67 个训练条件（`cohort_pairs.npz` 全部 − P12/P13/P16）的 `mean(pert_pb − pre_pb)`，与 `gen_pairs_bulk.py` 同式；外部病人不在内部队列里，故无可排除项。细节与内部/外部先验块重合度（902/1000）见 docs/96a §8.1。
+- 解码：`external_eval.py`，`task_index=7`，`rank_scope="sign"`，**主口径 `x_base = clip(x_base_pre + Δ̄, 0)`**（与 `train_decoder.py:101-113` 同式；`sample` 口径作敏感性）；`Δ̄` 同上（内部 67 个训练条件），需在结果里声明。
+- 解码层同时报：`n_hits`（δ≠0 的条目数，clamp 下方向冲突项会被压成 0）、`n_delta_zero_frac`、`sign_agreement`（**对全部列表基因算，0 计为不一致**）、`sign_agreement_on_nonzero`（仅透明性，clamp 下恒 1，不进判定）。
 - `sign_acc` / `sign_agreement` **一律在 `sign_clamp=False` 下报**；clamp 下的数值标为 `tautology`，不进判定。
 - 逐样本报告（129 + 24 行），不合格样本单列。
 

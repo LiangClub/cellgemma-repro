@@ -196,6 +196,31 @@ def cross_stats(d1, d2, topk=100, n_perm=200, seed=0):
 
 
 # ------------------------------------------------------------------ main
+def load_internal_rank(path: str) -> dict:
+    """Internal hold-out r_model per decoder, for choosing "best of the 13" R1 arms.
+
+    Accepts either {name: {"summary": {"r_model": x}}} (eval_cohort_decoder.py output)
+    or a flat {name: {"r_model": x}}.  Missing / unreadable file -> {} (no selection).
+    """
+    if not path or not os.path.isfile(path):
+        return {}
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    for k, v in d.items():
+        if not isinstance(v, dict):
+            continue
+        s = v.get("summary") if isinstance(v.get("summary"), dict) else v
+        for key in ("r_model", "r_model_mean", "r_listed"):
+            val = s.get(key)
+            if isinstance(val, (int, float)) and np.isfinite(val):
+                out[k] = float(val)
+                break
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cohort", required=True, choices=["gse343205", "gse207422"])
@@ -206,6 +231,8 @@ def main() -> int:
     ap.add_argument("--r1-dirs", default="")
     ap.add_argument("--r2-dirs", default="model/decoders_local/final_a")
     ap.add_argument("--r1-primary", default="k562")
+    ap.add_argument("--select-best-from", default="reports/decoder_a_diag_priorfix.json",
+                    help="internal diag json used to pick 'best of the R1 arms' by internal r_model")
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--no-sign-clamp", action="store_true")
     ap.add_argument("--xbase-modes", default="prior_add,sample",
@@ -481,6 +508,15 @@ def main() -> int:
     primary_mode = "prior_add" if "prior_add" in xmodes else xmodes[0]
     common["xbase_primary"] = primary_mode
     common["xbase_modes"] = xmodes
+    # R1 "best of 13" must be chosen by an INTERNAL criterion, never by external AUC.
+    rank_int = load_internal_rank(args.select_best_from)
+    if rank_int:
+        common["r1_internal_rank"] = {k: sf(v, 4) for k, v in rank_int.items()}
+        best = max(rank_int, key=lambda k: rank_int[k])
+        common["r1_best_by_internal"] = {"name": best, "r_model_internal": sf(rank_int[best], 4),
+                                         "source": args.select_best_from,
+                                         "note": "selected on the internal hold-out cohort, not on "
+                                                 "external AUC (no data snooping)"}
     for route, dirs in (("r1", r1_dirs), ("r2", r2_dirs)):
         for d in dirs:
             base = os.path.basename(os.path.normpath(d))
@@ -490,6 +526,9 @@ def main() -> int:
             for xm in xmodes:
                 name = base if xm == primary_mode else f"{base}@{xm}"
                 summ, rows, D = eval_decoder(d, xm)
+                summ["is_primary"] = (base == args.r1_primary) or (route == "r2" and xm == primary_mode)
+                if base in rank_int:
+                    summ["internal_r_model"] = sf(rank_int[base], 4)
                 blocks.setdefault(route, {})[name] = summ
                 eval_rows[name] = rows
                 if xm == primary_mode and (base == args.r1_primary or route == "r2"):
