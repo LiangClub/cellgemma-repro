@@ -185,6 +185,11 @@ def lists_for_rows(rows, conds, gen_dir, glob_pat, warnings, label) -> list[list
     for i in rows:
         files = sorted(glob.glob(os.path.join(gen_dir, glob_pat.format(cond=conds[i]))))
         if not files:
+            # group-level list dirs (e.g. gen_oracle) carry one file per patient×celltype
+            g = group_of(conds[i])
+            if g != conds[i]:
+                files = sorted(glob.glob(os.path.join(gen_dir, glob_pat.format(cond=g))))
+        if not files:
             warnings.append(f"{label}: 条件 {conds[i]} 没有匹配 {glob_pat} 的列表文件，跳过")
             continue
         for f in files:
@@ -332,6 +337,8 @@ def main() -> int:
     ap.add_argument("--top-n", type=int, default=30, help="L1 每个方向的候选数")
     ap.add_argument("--source-k", type=int, default=1000, help="Source = 基线表达 top-k")
     ap.add_argument("--sample-glob", default="gen_{cond}_s*.txt")
+    ap.add_argument("--min-tokens", type=int, default=50,
+                    help="共识列表 token 数低于此值视为「生成退化」并告警（默认 50）")
     ap.add_argument("--no-retrospective", action="store_true",
                     help="即使 npz 里有 post，也不做回顾性核查（纯产品口径）")
     ap.add_argument("--perm", type=int, default=2000, help="现场计算 r/p 时的置换次数")
@@ -398,6 +405,11 @@ def main() -> int:
     if not lists:
         raise SystemExit(f"{label} 没有任何可用列表，无法出报告")
     cons = consensus(lists, g2i, genes)
+    if "oracle" in os.path.basename(os.path.normpath(args.gen_dir)):
+        warnings.append(
+            f"列表目录 {args.gen_dir} 形如 gen_oracle：这是**标签上限参考**，不是 CellGemma 生成结果；"
+            "L1/L2/L3 只能用于「上限对照」，不能当产品输出解读"
+        )
     items, rank_of = cons["items"], cons["rank_of"]
     n_listed, n_unique = cons["n_listed"], len(rank_of)
     if cons["n_conflict"]:
@@ -411,6 +423,14 @@ def main() -> int:
     n_up = sum(1 for s, _ in items if s > 0)
     n_dn = len(items) - n_up
     cap_note = f"list 共 {len(items)} 条 token（up {n_up} / down {n_dn}）"
+    list_degenerate = len(items) < max(1, args.min_tokens)
+    if list_degenerate:
+        warnings.append(
+            f"{label}: 共识列表只有 {len(items)} 条 token（阈值 {args.min_tokens}）——**疑似生成退化**；"
+            "L1 只能给出这少数候选、L2 的程序命中为 0、L3 的 CellGemma 列恒为 0。"
+            "请检查该组在 gen 目录里的列表文件（本仓库 `gen_micro`/`gen_ot`/`gen_v2` 多指向 "
+            "`gen_cellline_m3` 的共享列表，部分分组只有几字节），或改用 `--gen-dir gen_oracle` 看上限参考"
+        )
 
     # ---------------- source = top-k by the patient's own baseline
     src_order = np.argsort(-pre_c, kind="mergesort")
@@ -506,15 +526,20 @@ def main() -> int:
         ev = peval.get(k, {})
         r_flip = ev.get("r_flipped")
         p = ev.get("p_perm")
-        sign_flip = -1.0 if args.polarity == "flipped" else 1.0
+        # peval holds r computed on the FLIPPED score, so it matches polarity=flipped
+        # as-is; the as-listed convention is its exact negation.
+        sign_flip = 1.0 if args.polarity == "flipped" else -1.0
         r = None if r_flip is None else sign_flip * float(r_flip)
         tier = confidence_of(r, p)
         direction_from_score = "up" if sc["score"] > 0 else ("down" if sc["score"] < 0 else "flat")
         row = {
             "program": k,
-            "direction": direction_from_score if tier in ("A", "B", "C") else "uncertain",
+            "direction": (direction_from_score
+                          if (tier in ("A", "B", "C") and direction_from_score != "flat")
+                          else "uncertain"),
             "direction_from_score": direction_from_score,
             "score": sc["score"],
+            "score_raw": sc["score_raw"],
             "support_weight": sc["support_weight"],
             "n_genes": sc["n_genes"],
             "n_hit": sc["n_hit"],
@@ -650,6 +675,8 @@ def main() -> int:
         "list_tokens": len(items),
         "list_side_counts": {"up": n_up, "down": n_dn},
         "list_file_note": cap_note,
+        "list_degenerate": bool(list_degenerate),
+        "min_tokens": args.min_tokens,
         "source_k": args.source_k,
         "polarity": args.polarity,
         "polarity_live_check": {
@@ -715,20 +742,28 @@ def render_markdown(p: dict) -> str:
              f"（{qc['n_rows_in_target']} 个条件聚合，{qc['n_lists']} 条列表）")
     L.append(f"- 伪 bulk：`{p['inputs']['pairs']}`（{qc['n_genes']:,} 基因 / "
              f"{qc['n_conditions_in_npz']:,} 条件）")
-    L.append(f"- 列表目录：`{p['inputs']['gen_dir']}`")
+    L.append(f"- 列表目录：`{p['inputs']['gen_dir']}`"
+             + ("（⚠ **标签上限参考 gen_oracle，不是模型输出**）"
+                if "oracle" in os.path.basename(os.path.normpath(p['inputs']['gen_dir'])) else ""))
     L.append(f"- 程序集：`{p['inputs']['programs']}`；标定：`{qc['program_eval_source']}`\n")
 
     # ---- headline conclusions
     top = [d for d in l2["programs"] if d["r"] is not None][:3]
     L.append("## 1. 结论摘要\n")
+    if qc.get("list_degenerate"):
+        L.append(f"- ⚠️ **生成列表退化**：该分组只有 {qc['list_tokens']} 条 token（阈值 {qc['min_tokens']}）。"
+                 "L1 只能给出这少数候选、L2 十程序命中为 0、L3 的 CellGemma 列为 0 —— "
+                 "**本报告在该分组上没有可用的模型信号**，请先修数据生成，或改用 `--gen-dir gen_oracle` 看上限。\n")
     if top:
         best = top[0]
         L.append(f"- **L2 最强程序**：`{best['program']}`，方向 **{_dir_cn(best['direction'])}**"
                  f"（分值 {best['score']:+.3f}，r={fmt(best['r'])}，p={fmt(best['p'])}，"
                  f"置信度 {best['confidence']}：{best['confidence_text']}）。")
+        n_conf = sum(1 for d in l2["programs"] if d["confidence"] in ("A", "B", "C"))
         weak = "、".join(f"`{d['program']}` r={fmt(d['r'])}"
                         for d in l2["programs"] if d["confidence"] == "D")
-        L.append(f"- 10 个程序里只有 **{l2['n_directional']} 个**够格给方向声明（A/B/C 级）；"
+        L.append(f"- 10 个程序里 **{l2['n_directional']} 个**给出了非「不确定」的方向，"
+                 f"达 A/B/C 级的有 {n_conf} 个（分值为 0 时方向一律记 uncertain，即便 r 达标）；"
                  f"其余（{weak or '无'}）按探索性处理，不出方向。")
     L.append(f"- **L1**：清单共 {l1['coverage']['n_unique_listed']:,} 个基因，"
              f"覆盖该病人 Source（top-{l1['source_k']}）的 "

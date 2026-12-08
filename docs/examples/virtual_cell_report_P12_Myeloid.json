@@ -1,0 +1,1131 @@
+{
+ "schema": "cellgemma.virtual_cell_report/1",
+ "created": "2026-12-08T04:17:06",
+ "inputs": {
+  "pairs": "datasets/atlas-zuominglei/pairs/micro_pairs.npz",
+  "gen_dir": "datasets/atlas-zuominglei/pairs/gen_micro",
+  "programs": "/work/code/scripts/pipeline/signatures.json",
+  "program_eval": "/work/projects/zuominglei/qc/program_eval_flip.json",
+  "target": {
+   "mode": "group",
+   "patient": "P12",
+   "celltype": "Myeloid",
+   "condition": null
+  }
+ },
+ "L1_candidates": {
+  "description": "有符号候选；名次 = 共识列表自己的顺序（不是效应量）；in_source = 落在该病人基线 top-1000 内",
+  "source_k": 1000,
+  "coverage": {
+   "n_listed_tokens": 1024,
+   "n_unique_listed": 963,
+   "n_direction_conflicts": 0,
+   "listed_in_source": 338,
+   "frac_of_source": 0.338,
+   "frac_of_all_genes": 0.02665448808436436,
+   "n_genes": 36129
+  },
+  "up": [
+   {
+    "rank": 1,
+    "list_rank": 1,
+    "gene": "JCHAIN",
+    "direction": "up",
+    "score": 1.0,
+    "in_source": false,
+    "source_rank": 6238,
+    "baseline_expr": 0.12871552128344774,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 2,
+    "list_rank": 3,
+    "gene": "S100A9",
+    "direction": "up",
+    "score": 0.7071067811865475,
+    "in_source": true,
+    "source_rank": 274,
+    "baseline_expr": 1.2679504208266734,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 3,
+    "list_rank": 5,
+    "gene": "S100A8",
+    "direction": "up",
+    "score": 0.5773502691896258,
+    "in_source": true,
+    "source_rank": 278,
+    "baseline_expr": 1.2585228953510523,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 4,
+    "list_rank": 7,
+    "gene": "EIF1AY",
+    "direction": "up",
+    "score": 0.5,
+    "in_source": false,
+    "source_rank": 4306,
+    "baseline_expr": 0.2004645835608244,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 5,
+    "list_rank": 9,
+    "gene": "MNDA",
+    "direction": "up",
+    "score": 0.4472135954999579,
+    "in_source": true,
+    "source_rank": 439,
+    "baseline_expr": 0.9851868279278279,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 6,
+    "list_rank": 11,
+    "gene": "S100A12",
+    "direction": "up",
+    "score": 0.4082482904638631,
+    "in_source": false,
+    "source_rank": 18524,
+    "baseline_expr": 0.0031329356133937836,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 7,
+    "list_rank": 13,
+    "gene": "IFITM1",
+    "direction": "up",
+    "score": 0.3779644730092272,
+    "in_source": false,
+    "source_rank": 11402,
+    "baseline_expr": 0.03271088264882564,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 8,
+    "list_rank": 15,
+    "gene": "FCN1",
+    "direction": "up",
+    "score": 0.35355339059327373,
+    "in_source": false,
+    "source_rank": 2757,
+    "baseline_expr": 0.29871157119050623,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 9,
+    "list_rank": 17,
+    "gene": "LYZ",
+    "direction": "up",
+    "score": 0.3333333333333333,
+    "in_source": true,
+    "source_rank": 30,
+    "baseline_expr": 2.7327716261148454,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 10,
+    "list_rank": 21,
+    "gene": "RPL10",
+    "direction": "up",
+    "score": 0.31622776601683794,
+    "in_source": true,
+    "source_rank": 205,
+    "baseline_expr": 1.5027833938598634,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 11,
+    "list_rank": 23,
+    "gene": "CSF3R",
+    "direction": "up",
+    "score": 0.30151134457776363,
+    "in_source": false,
+    "source_rank": 3394,
+    "baseline_expr": 0.2509104972705245,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 12,
+    "list_rank": 25,
+    "gene": "VCAN",
+    "direction": "up",
+    "score": 0.2886751345948129,
+    "in_source": false,
+    "source_rank": 1916,
+    "baseline_expr": 0.38859632797539234,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 13,
+    "list_rank": 27,
+    "gene": "IL1B",
+    "direction": "up",
+    "score": 0.2773500981126146,
+    "in_source": false,
+    "source_rank": 1590,
+    "baseline_expr": 0.4468032538890839,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 14,
+    "list_rank": 29,
+    "gene": "C1ORF162",
+    "direction": "up",
+    "score": 0.2672612419124244,
+    "in_source": true,
+    "source_rank": 912,
+    "baseline_expr": 0.6314365498721599,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 15,
+    "list_rank": 31,
+    "gene": "IFITM3",
+    "direction": "up",
+    "score": 0.2581988897471611,
+    "in_source": true,
+    "source_rank": 409,
+    "baseline_expr": 1.014573047310114,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 16,
+    "list_rank": 33,
+    "gene": "CLU",
+    "direction": "up",
+    "score": 0.25,
+    "in_source": false,
+    "source_rank": 4518,
+    "baseline_expr": 0.19062566105276346,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 17,
+    "list_rank": 35,
+    "gene": "IFITM2",
+    "direction": "up",
+    "score": 0.24253562503633297,
+    "in_source": false,
+    "source_rank": 1530,
+    "baseline_expr": 0.4572077367454767,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 18,
+    "list_rank": 37,
+    "gene": "PLAC8",
+    "direction": "up",
+    "score": 0.23570226039551587,
+    "in_source": false,
+    "source_rank": 6394,
+    "baseline_expr": 0.12431261520832777,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 19,
+    "list_rank": 39,
+    "gene": "SELL",
+    "direction": "up",
+    "score": 0.22941573387056174,
+    "in_source": false,
+    "source_rank": 11427,
+    "baseline_expr": 0.03247688189148903,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 20,
+    "list_rank": 41,
+    "gene": "CSTA",
+    "direction": "up",
+    "score": 0.22360679774997896,
+    "in_source": false,
+    "source_rank": 1070,
+    "baseline_expr": 0.5729030102491379,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 21,
+    "list_rank": 43,
+    "gene": "LGALS2",
+    "direction": "up",
+    "score": 0.2182178902359924,
+    "in_source": false,
+    "source_rank": 6551,
+    "baseline_expr": 0.12014109641313553,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 22,
+    "list_rank": 45,
+    "gene": "RPL28",
+    "direction": "up",
+    "score": 0.21320071635561041,
+    "in_source": true,
+    "source_rank": 110,
+    "baseline_expr": 1.96192709505558,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 23,
+    "list_rank": 47,
+    "gene": "RPLP1",
+    "direction": "up",
+    "score": 0.20851441405707477,
+    "in_source": true,
+    "source_rank": 25,
+    "baseline_expr": 2.8323185980319976,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 24,
+    "list_rank": 49,
+    "gene": "CORO1A",
+    "direction": "up",
+    "score": 0.20412414523193154,
+    "in_source": false,
+    "source_rank": 1477,
+    "baseline_expr": 0.4673090152442455,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 25,
+    "list_rank": 51,
+    "gene": "RNASE2",
+    "direction": "up",
+    "score": 0.2,
+    "in_source": false,
+    "source_rank": 9983,
+    "baseline_expr": 0.04921117061749101,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 26,
+    "list_rank": 53,
+    "gene": "RPS12",
+    "direction": "up",
+    "score": 0.19611613513818404,
+    "in_source": true,
+    "source_rank": 64,
+    "baseline_expr": 2.2875039115548135,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 27,
+    "list_rank": 55,
+    "gene": "RPS4X",
+    "direction": "up",
+    "score": 0.19245008972987526,
+    "in_source": true,
+    "source_rank": 155,
+    "baseline_expr": 1.7544205248355866,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 28,
+    "list_rank": 57,
+    "gene": "RPL18A",
+    "direction": "up",
+    "score": 0.1889822365046136,
+    "in_source": true,
+    "source_rank": 256,
+    "baseline_expr": 1.3416136994957923,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 29,
+    "list_rank": 59,
+    "gene": "RPS3A",
+    "direction": "up",
+    "score": 0.18569533817705186,
+    "in_source": true,
+    "source_rank": 144,
+    "baseline_expr": 1.811918419599533,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 30,
+    "list_rank": 61,
+    "gene": "RPL31",
+    "direction": "up",
+    "score": 0.18257418583505536,
+    "in_source": true,
+    "source_rank": 97,
+    "baseline_expr": 2.034278076887131,
+    "sample_sign_agreement": 1.0
+   }
+  ],
+  "down": [
+   {
+    "rank": 1,
+    "list_rank": 2,
+    "gene": "APOE",
+    "direction": "down",
+    "score": -1.0,
+    "in_source": true,
+    "source_rank": 14,
+    "baseline_expr": 3.378304421901703,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 2,
+    "list_rank": 4,
+    "gene": "HLA-DRA",
+    "direction": "down",
+    "score": -0.7071067811865475,
+    "in_source": true,
+    "source_rank": 22,
+    "baseline_expr": 3.07495102584362,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 3,
+    "list_rank": 6,
+    "gene": "C1QB",
+    "direction": "down",
+    "score": -0.5773502691896258,
+    "in_source": true,
+    "source_rank": 51,
+    "baseline_expr": 2.4437999397516252,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 4,
+    "list_rank": 8,
+    "gene": "HLA-DQB1",
+    "direction": "down",
+    "score": -0.5,
+    "in_source": true,
+    "source_rank": 104,
+    "baseline_expr": 2.010115475952625,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 5,
+    "list_rank": 10,
+    "gene": "NPC2",
+    "direction": "down",
+    "score": -0.4472135954999579,
+    "in_source": true,
+    "source_rank": 121,
+    "baseline_expr": 1.910389444231987,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 6,
+    "list_rank": 12,
+    "gene": "SAT1",
+    "direction": "down",
+    "score": -0.4082482904638631,
+    "in_source": true,
+    "source_rank": 54,
+    "baseline_expr": 2.381663513183594,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 7,
+    "list_rank": 14,
+    "gene": "IFI30",
+    "direction": "down",
+    "score": -0.3779644730092272,
+    "in_source": true,
+    "source_rank": 26,
+    "baseline_expr": 2.75762255191803,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 8,
+    "list_rank": 16,
+    "gene": "CTSD",
+    "direction": "down",
+    "score": -0.35355339059327373,
+    "in_source": true,
+    "source_rank": 20,
+    "baseline_expr": 3.1771241575479507,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 9,
+    "list_rank": 18,
+    "gene": "GPNMB",
+    "direction": "down",
+    "score": -0.3333333333333333,
+    "in_source": true,
+    "source_rank": 132,
+    "baseline_expr": 1.8739798277616502,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 10,
+    "list_rank": 20,
+    "gene": "SPP1",
+    "direction": "down",
+    "score": -0.31622776601683794,
+    "in_source": true,
+    "source_rank": 23,
+    "baseline_expr": 3.057956424355507,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 11,
+    "list_rank": 22,
+    "gene": "CTSS",
+    "direction": "down",
+    "score": -0.30151134457776363,
+    "in_source": true,
+    "source_rank": 122,
+    "baseline_expr": 1.9095339223742485,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 12,
+    "list_rank": 24,
+    "gene": "MRC1",
+    "direction": "down",
+    "score": -0.2886751345948129,
+    "in_source": true,
+    "source_rank": 201,
+    "baseline_expr": 1.5097726851701736,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 13,
+    "list_rank": 26,
+    "gene": "LITAF",
+    "direction": "down",
+    "score": -0.2773500981126146,
+    "in_source": true,
+    "source_rank": 280,
+    "baseline_expr": 1.2493466503918171,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 14,
+    "list_rank": 28,
+    "gene": "MSR1",
+    "direction": "down",
+    "score": -0.2672612419124244,
+    "in_source": true,
+    "source_rank": 263,
+    "baseline_expr": 1.3028567299246787,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 15,
+    "list_rank": 30,
+    "gene": "LGMN",
+    "direction": "down",
+    "score": -0.2581988897471611,
+    "in_source": true,
+    "source_rank": 187,
+    "baseline_expr": 1.5903115205466747,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 16,
+    "list_rank": 32,
+    "gene": "MS4A7",
+    "direction": "down",
+    "score": -0.25,
+    "in_source": true,
+    "source_rank": 315,
+    "baseline_expr": 1.161893368512392,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 17,
+    "list_rank": 34,
+    "gene": "LIMS1",
+    "direction": "down",
+    "score": -0.24253562503633297,
+    "in_source": true,
+    "source_rank": 331,
+    "baseline_expr": 1.1219435408711433,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 18,
+    "list_rank": 36,
+    "gene": "PLD3",
+    "direction": "down",
+    "score": -0.23570226039551587,
+    "in_source": true,
+    "source_rank": 282,
+    "baseline_expr": 1.2361640267074108,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 19,
+    "list_rank": 38,
+    "gene": "CD59",
+    "direction": "down",
+    "score": -0.22941573387056174,
+    "in_source": true,
+    "source_rank": 335,
+    "baseline_expr": 1.1181698583066464,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 20,
+    "list_rank": 40,
+    "gene": "ACP5",
+    "direction": "down",
+    "score": -0.22360679774997896,
+    "in_source": true,
+    "source_rank": 255,
+    "baseline_expr": 1.3426227673888207,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 21,
+    "list_rank": 42,
+    "gene": "MAFB",
+    "direction": "down",
+    "score": -0.2182178902359924,
+    "in_source": true,
+    "source_rank": 454,
+    "baseline_expr": 0.9611083269119263,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 22,
+    "list_rank": 44,
+    "gene": "NUPR1",
+    "direction": "down",
+    "score": -0.21320071635561041,
+    "in_source": true,
+    "source_rank": 228,
+    "baseline_expr": 1.4093435503542424,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 23,
+    "list_rank": 46,
+    "gene": "MMP9",
+    "direction": "down",
+    "score": -0.20851441405707477,
+    "in_source": true,
+    "source_rank": 441,
+    "baseline_expr": 0.9837401185184718,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 24,
+    "list_rank": 48,
+    "gene": "CD68",
+    "direction": "down",
+    "score": -0.20412414523193154,
+    "in_source": true,
+    "source_rank": 117,
+    "baseline_expr": 1.9270871624350547,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 25,
+    "list_rank": 50,
+    "gene": "RAB13",
+    "direction": "down",
+    "score": -0.2,
+    "in_source": true,
+    "source_rank": 391,
+    "baseline_expr": 1.0379420273005961,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 26,
+    "list_rank": 52,
+    "gene": "TREM2",
+    "direction": "down",
+    "score": -0.19611613513818404,
+    "in_source": true,
+    "source_rank": 377,
+    "baseline_expr": 1.0573713719844817,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 27,
+    "list_rank": 54,
+    "gene": "PSAP",
+    "direction": "down",
+    "score": -0.19245008972987526,
+    "in_source": true,
+    "source_rank": 6,
+    "baseline_expr": 3.5685582160949707,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 28,
+    "list_rank": 56,
+    "gene": "C1QC",
+    "direction": "down",
+    "score": -0.1889822365046136,
+    "in_source": true,
+    "source_rank": 317,
+    "baseline_expr": 1.148904810100794,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 29,
+    "list_rank": 58,
+    "gene": "GM2A",
+    "direction": "down",
+    "score": -0.18569533817705186,
+    "in_source": true,
+    "source_rank": 322,
+    "baseline_expr": 1.1408131167292594,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 30,
+    "list_rank": 60,
+    "gene": "C1QA",
+    "direction": "down",
+    "score": -0.18257418583505536,
+    "in_source": true,
+    "source_rank": 32,
+    "baseline_expr": 2.6582680255174638,
+    "sample_sign_agreement": 1.0
+   }
+  ]
+ },
+ "L2_programs": {
+  "description": "10 个程序的方向 + 支持度；r/p 为队列级标定统计（极性按 flipped），方向由本病人列表的分值符号给出；confidence ≤ C 才给方向声明，D 记 uncertain",
+  "polarity": "flipped",
+  "polarity_note": "flipped = 列表符号取反（与 program_eval_flip.json 一致，见 docs/65 §8）",
+  "n_directional": 1,
+  "programs": [
+   {
+    "program": "t_cell_inflamed",
+    "direction": "down",
+    "direction_from_score": "down",
+    "score": -0.0005580872039775259,
+    "score_raw": 0.0005580872039775259,
+    "support_weight": 0.009690507295301725,
+    "n_genes": 9,
+    "n_hit": 5,
+    "frac_hit": 0.5555555555555556,
+    "r": 0.20793448132155334,
+    "p": 0.06896551724137931,
+    "r_flipped_source": 0.20793448132155334,
+    "n_calib": 79,
+    "confidence": "B",
+    "confidence_text": "边缘显著（p≤0.10, |r|≥0.15）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.09166913862443632,
+     "sign_ok": true,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "chemotherapy_damage",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": -0.16322304069777271,
+    "p": 0.14842578710644677,
+    "r_flipped_source": -0.16322304069777271,
+    "n_calib": 79,
+    "confidence": "C",
+    "confidence_text": "弱支持（p≤0.20, |r|≥0.10）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": 0.23164822119953374,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "exhaustion",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.13722343543343074,
+    "p": 0.1409295352323838,
+    "r_flipped_source": 0.13722343543343074,
+    "n_calib": 79,
+    "confidence": "C",
+    "confidence_text": "弱支持（p≤0.20, |r|≥0.10）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.024524823017418384,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "emt",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.1266731301616013,
+    "p": 0.25787106446776614,
+    "r_flipped_source": 0.1266731301616013,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.051711446811844204,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "cytolytic",
+    "direction": "uncertain",
+    "direction_from_score": "down",
+    "score": -0.005497240586468392,
+    "score_raw": 0.005497240586468392,
+    "support_weight": 0.005497240586468392,
+    "n_genes": 5,
+    "n_hit": 4,
+    "frac_hit": 0.8,
+    "r": 0.09031915456809318,
+    "p": 0.28785607196401797,
+    "r_flipped_source": 0.09031915456809318,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.03994091880507768,
+     "sign_ok": true,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "tgfb_exclusion",
+    "direction": "uncertain",
+    "direction_from_score": "down",
+    "score": -0.002369668246445498,
+    "score_raw": 0.002369668246445498,
+    "support_weight": 0.002369668246445498,
+    "n_genes": 8,
+    "n_hit": 1,
+    "frac_hit": 0.125,
+    "r": 0.0778210269935062,
+    "p": 0.40929535232383807,
+    "r_flipped_source": 0.0778210269935062,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": 0.0463606608333066,
+     "sign_ok": false,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "apoptosis",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": -0.07525883136490852,
+    "p": 0.5067466266866567,
+    "r_flipped_source": -0.07525883136490852,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": 0.0004947120257254171,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "ifng_18",
+    "direction": "uncertain",
+    "direction_from_score": "up",
+    "score": 0.200958012273673,
+    "score_raw": -0.200958012273673,
+    "support_weight": 0.21477506788365786,
+    "n_genes": 18,
+    "n_hit": 8,
+    "frac_hit": 0.4444444444444444,
+    "r": 0.03030144427481939,
+    "p": 0.8070964517741129,
+    "r_flipped_source": 0.03030144427481939,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.07062317316109937,
+     "sign_ok": false,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "proliferation",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 6,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.028296946067448394,
+    "p": 0.703648175912044,
+    "r_flipped_source": 0.028296946067448394,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.06456409544528773,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "antigen_presentation",
+    "direction": "uncertain",
+    "direction_from_score": "down",
+    "score": -0.0033807924065482856,
+    "score_raw": 0.0033807924065482856,
+    "support_weight": 0.0033807924065482856,
+    "n_genes": 8,
+    "n_hit": 2,
+    "frac_hit": 0.25,
+    "r": 0.00844023502175527,
+    "p": 0.9455272363818091,
+    "r_flipped_source": 0.00844023502175527,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": 0.10415123361162842,
+     "sign_ok": false,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   }
+  ]
+ },
+ "L3_baselines": {
+  "description": "同一病人上三条路径的程序层 Δ 并排：CellGemma 分值经逐程序斜率映射到 Δ 单位（斜率只用其它组拟合，目标组不参与）；mean-shift = 同病人留一 Δ 均值；meanrev = 同病人均值基线 − 该组基线。单位同 pre/pert（log1p 归一化）。",
+  "n_groups_fit": 78,
+  "rows": [
+   {
+    "program": "ifng_18",
+    "model": 0.023512328546732946,
+    "mean_shift": 0.0059684177969459035,
+    "meanrev": -0.14820868476876958,
+    "observed": -0.07062317316109937,
+    "model_minus_mean_shift": 0.01754391074978704,
+    "model_minus_meanrev": 0.17172101331550252,
+    "slope_score_to_delta": 0.11700119980641965,
+    "n_fit_groups": 78,
+    "n_genes": 18
+   },
+   {
+    "program": "cytolytic",
+    "model": -0.00315303792793104,
+    "mean_shift": -0.061154412430045414,
+    "meanrev": 0.2681375114698161,
+    "observed": -0.03994091880507768,
+    "model_minus_mean_shift": 0.05800137450211437,
+    "model_minus_meanrev": -0.27129054939774716,
+    "slope_score_to_delta": 0.5735673886444645,
+    "n_fit_groups": 78,
+    "n_genes": 5
+   },
+   {
+    "program": "exhaustion",
+    "model": -0.0,
+    "mean_shift": -0.0108842878484242,
+    "meanrev": 0.06548956502355686,
+    "observed": -0.024524823017418384,
+    "model_minus_mean_shift": 0.0108842878484242,
+    "model_minus_meanrev": -0.06548956502355686,
+    "slope_score_to_delta": 0.964673946551064,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   },
+   {
+    "program": "antigen_presentation",
+    "model": -0.0008506567434457482,
+    "mean_shift": -0.0639111556613273,
+    "meanrev": -0.15778713081472354,
+    "observed": 0.10415123361162842,
+    "model_minus_mean_shift": 0.06306049891788154,
+    "model_minus_meanrev": 0.15693647407127778,
+    "slope_score_to_delta": 0.2516146042561217,
+    "n_fit_groups": 78,
+    "n_genes": 8
+   },
+   {
+    "program": "t_cell_inflamed",
+    "model": -0.0007124036767817102,
+    "mean_shift": -0.023648846140058525,
+    "meanrev": 0.14989720714435958,
+    "observed": -0.09166913862443632,
+    "model_minus_mean_shift": 0.022936442463276814,
+    "model_minus_meanrev": -0.1506096108211413,
+    "slope_score_to_delta": 1.2765096058543544,
+    "n_fit_groups": 78,
+    "n_genes": 9
+   },
+   {
+    "program": "tgfb_exclusion",
+    "model": -0.0013075163088712045,
+    "mean_shift": -0.0249506904315039,
+    "meanrev": -0.061799341214889905,
+    "observed": 0.0463606608333066,
+    "model_minus_mean_shift": 0.023643174122632695,
+    "model_minus_meanrev": 0.060491824906018704,
+    "slope_score_to_delta": 0.5517718823436483,
+    "n_fit_groups": 78,
+    "n_genes": 8
+   },
+   {
+    "program": "proliferation",
+    "model": -0.0,
+    "mean_shift": -0.029966991774889883,
+    "meanrev": -0.028284029385007393,
+    "observed": -0.06456409544528773,
+    "model_minus_mean_shift": 0.029966991774889883,
+    "model_minus_meanrev": 0.028284029385007393,
+    "slope_score_to_delta": 0.024081259792676755,
+    "n_fit_groups": 78,
+    "n_genes": 6
+   },
+   {
+    "program": "chemotherapy_damage",
+    "model": 0.0,
+    "mean_shift": 0.04137918737194745,
+    "meanrev": -0.008385135548549498,
+    "observed": 0.23164822119953374,
+    "model_minus_mean_shift": -0.04137918737194745,
+    "model_minus_meanrev": 0.008385135548549498,
+    "slope_score_to_delta": -2.0695704715938565,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   },
+   {
+    "program": "apoptosis",
+    "model": 0.0,
+    "mean_shift": -0.03589219348894322,
+    "meanrev": -0.032379823938044706,
+    "observed": 0.0004947120257254171,
+    "model_minus_mean_shift": 0.03589219348894322,
+    "model_minus_meanrev": 0.032379823938044706,
+    "slope_score_to_delta": -1.4298400544199559,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   },
+   {
+    "program": "emt",
+    "model": -0.0,
+    "mean_shift": -0.03946752565834146,
+    "meanrev": -0.3271982280799612,
+    "observed": -0.051711446811844204,
+    "model_minus_mean_shift": 0.03946752565834146,
+    "model_minus_meanrev": 0.3271982280799612,
+    "slope_score_to_delta": 0.1581743266187672,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   }
+  ],
+  "metrics": {
+   "model": {
+    "pearson": -0.24465888557204235,
+    "sign_acc": 0.2,
+    "mae": 0.07474934835296951,
+    "n": 10
+   },
+   "mean_shift": {
+    "pearson": 0.39995418229407703,
+    "sign_acc": 0.6,
+    "mae": 0.06923366169403065,
+    "n": 10
+   },
+   "meanrev": {
+    "pearson": -0.11384038327065991,
+    "sign_acc": 0.3,
+    "mae": 0.16720177822071344,
+    "n": 10
+   }
+  },
+  "increment_vs_baseline": {
+   "mean_shift": {
+    "delta_r": -0.6446130678661194,
+    "delta_sign_acc": -0.39999999999999997
+   },
+   "meanrev": {
+    "delta_r": -0.13081850230138242,
+    "delta_sign_acc": -0.09999999999999998
+   }
+  }
+ },
+ "qc": {
+  "n_genes": 36129,
+  "n_conditions_in_npz": 3011,
+  "n_groups": 79,
+  "target_mode": "group",
+  "target": "P12__Myeloid",
+  "patient": "P12",
+  "celltype": "Myeloid",
+  "n_rows_in_target": 40,
+  "n_lists": 1,
+  "list_tokens": 963,
+  "list_side_counts": {
+   "up": 483,
+   "down": 480
+  },
+  "list_file_note": "list 共 963 条 token（up 483 / down 480）",
+  "list_degenerate": false,
+  "min_tokens": 50,
+  "source_k": 1000,
+  "polarity": "flipped",
+  "polarity_live_check": {
+   "flipped_sign_acc": 0.541958041958042,
+   "as_listed_sign_acc": 0.458041958041958,
+   "n_pairs": 286,
+   "note": "池化（组 × 程序）符号一致率，含目标组；仅用于确认 flip 约定，不参与任何拟合"
+  },
+  "program_eval_source": "program_eval_flip.json",
+  "truncation": {
+   "top_n": 30,
+   "listed_tokens": 963
+  },
+  "runtime_s": 9.93
+ },
+ "limitations": [
+  "不输出绝对 LFC / 逐基因效应量：程序层 r≈0.2、p≈0.07（`program_eval_flip.json`），L2 属**探索性**，只能当方向假设，不能当结论。",
+  "不预测疗效：疗效概率由治疗前基线模型独立承担（`docs/74`），本报告不与其混算。",
+  "L1 的名次是**生成列表自己的顺序**，不是效应量；列表只覆盖约 5–10% 的基因。",
+  "L3 的「观测 Δ」只在回顾性场景存在（本演示数据集同时有 pre/post）；真实产品输入没有 post，L3 只剩「模型 vs 两条基线」的预测值对比。",
+  "反事实（同一病人同时接受两种方案）没有 ground truth，L3 仅做符号合理性与跨条件一致性核查。"
+ ],
+ "disclaimer": "本报告为**研究用途 / 非诊断用途**（research use only, not for diagnostic use）的方法学演示，不是诊断结论、不构成任何临床决策依据；所有排序与方向均为模型输出，未经前瞻性验证。",
+ "warnings": [
+  "P12__Myeloid: 只有 1 条（去重后的）列表，样本均值化/不确定性不可估；该数据集的 gen_* 均为 symlink，同病人同细胞类型共享同一条 M3 列表"
+ ]
+}

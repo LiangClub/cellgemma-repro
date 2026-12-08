@@ -194,3 +194,12 @@
 - m3-crossfit 交付 docs/76：病人级 5 折交叉拟合后程序层无显著信号，最强 chemo 0.152（p=0.15）；t_cell_inflamed +0.208 → −0.084（p=0.42），原 +0.208 是 |r| 的事后取号；M=3 语料实际只有 s0，无法做 M 平均。
 - 动作：docs/75 把 L2 从「谨慎可用」改为「探索性、不进对外报告」；§4 表把「M=3」改为需重跑（3 h GPU），§6 风险同步改写。
 - 当前可交付：L1（候选列表，G-I Δ+0.1375）+ 疗效模块（基线签名 AUC 0.827）；L2 待重生成 M=3 后复核。
+
+## 2026-12-08 12:35 · E-78 · 虚拟细胞报告可运行演示（L1/L2/L3）
+
+- 新脚本 `code/scripts/product/virtual_cell_report.py`（~700 行，numpy only、纯 CPU、单次 ~12 s）：输入 `--pairs` + `--gen-dir` + 病人（`--patient P12 --celltype Tcell` / `--condition P12__Tcell[__001]`），输出 `report.json` + 中文 `report.md`。与 docs/75 的三层定义一一对应，产品口径即「一个病人的治疗前伪 bulk → 三层证据」。
+- L1：有符号候选 top-30 up / down（方向内 rank、列表 rank、是否落在该病人 Source top-1000 及名次、基线表达、多列表符号一致率）；L2：10 程序方向 + 支持度，r/p 直接读 `program_eval_flip.json`（flipped 约定，`r_as_listed = −r_flipped` 精确换算），A/B/C/D 置信度，分值为 0 一律记 `uncertain`；L3：CellGemma 分值经「其它组拟合的逐程序斜率」映射到 Δ 单位（目标组不参与拟合），与 mean-shift（同病人留一）、meanrev 并排，报 r / 符号率 / MAE / 相对增量。
+- 附带 QC：`polarity_live_check`（池化「组×程序」符号一致率 flipped 0.542 vs as-listed 0.458，仅核查不拟合）、列表覆盖率、退化检测（`--min-tokens 50`）、运行时长；缺失与口径妥协全部进 `warnings`，不静默插补。
+- 三份样例（`docs/examples/virtual_cell_report_P12_*.{json,md}`）：① `P12__Tcell`（gen_micro）**列表退化**——该组只有 11 字节（`+SGK3 +DTX3`），而 P12 的 Myeloid/Bcell/Epithelial/Stromal 都是 7.2–7.5 KB，只有 Tcell 塌了；脚本如实报警（L1 2 候选、L2 0/10 方向、L3 model 列恒 0），结论是该分组需补 M3 生成。② `P12__Myeloid` 健康：L1 30/30、覆盖 Source top-1000 的 33.8%，L2 仅 `t_cell_inflamed` ↓（B 级，r=0.208 / p=0.069，观测 Δ 符号对），L3 model r **−0.245** vs mean-shift **0.400** → **模型在程序层输给免训练基线**（963 基因里仅 5–8 个命中程序，分值几乎全 0，斜率映射退化成噪声）。③ `P12__Tcell_oracle`（标签上限参考）：L2 2/10（`t_cell_inflamed`↓、`exhaustion`↑），L3 model 0.573 ≈ meanrev 0.596。
+- 文档 `docs/78-product-demo.md`：用法 / 输出解读 / 三样例 / 与现存脚本关系 / 限制 / 复现。明确「不输出绝对 LFC、不预测疗效」，并按 docs/76 把 L2 钉为探索性（病人级交叉拟合后无正显著、极性在自由斜率下被代数吸收，`--polarity` 只影响方向符号）。
+- 下一步（数据侧）：补 P12__Tcell 等退化分组的 M3 采样（79→×3），否则病人级伪 bulk 的 L1 覆盖率与 L2 命中都不可用；产品侧建议把「模型 vs mean-shift」差值写进对外报告前的门槛检查。

@@ -1,0 +1,484 @@
+{
+ "schema": "cellgemma.virtual_cell_report/1",
+ "created": "2026-12-08T04:16:44",
+ "inputs": {
+  "pairs": "datasets/atlas-zuominglei/pairs/micro_pairs.npz",
+  "gen_dir": "datasets/atlas-zuominglei/pairs/gen_micro",
+  "programs": "/work/code/scripts/pipeline/signatures.json",
+  "program_eval": "/work/projects/zuominglei/qc/program_eval_flip.json",
+  "target": {
+   "mode": "group",
+   "patient": "P12",
+   "celltype": "Tcell",
+   "condition": "P12__Tcell"
+  }
+ },
+ "L1_candidates": {
+  "description": "有符号候选；名次 = 共识列表自己的顺序（不是效应量）；in_source = 落在该病人基线 top-1000 内",
+  "source_k": 1000,
+  "coverage": {
+   "n_listed_tokens": 2,
+   "n_unique_listed": 2,
+   "n_direction_conflicts": 0,
+   "listed_in_source": 0,
+   "frac_of_source": 0.0,
+   "frac_of_all_genes": 5.5357192283207394e-05,
+   "n_genes": 36129
+  },
+  "up": [
+   {
+    "rank": 1,
+    "list_rank": 1,
+    "gene": "SGK3",
+    "direction": "up",
+    "score": 1.0,
+    "in_source": false,
+    "source_rank": 7067,
+    "baseline_expr": 0.09541548229753971,
+    "sample_sign_agreement": 1.0
+   },
+   {
+    "rank": 2,
+    "list_rank": 2,
+    "gene": "DTX3",
+    "direction": "up",
+    "score": 0.7071067811865475,
+    "in_source": false,
+    "source_rank": 5524,
+    "baseline_expr": 0.13869378417730333,
+    "sample_sign_agreement": 1.0
+   }
+  ],
+  "down": []
+ },
+ "L2_programs": {
+  "description": "10 个程序的方向 + 支持度；r/p 为队列级标定统计（极性按 flipped），方向由本病人列表的分值符号给出；confidence ≤ C 才给方向声明，D 记 uncertain",
+  "polarity": "flipped",
+  "polarity_note": "flipped = 列表符号取反（与 program_eval_flip.json 一致，见 docs/65 §8）",
+  "n_directional": 0,
+  "programs": [
+   {
+    "program": "t_cell_inflamed",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 9,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.20793448132155334,
+    "p": 0.06896551724137931,
+    "r_flipped_source": 0.20793448132155334,
+    "n_calib": 79,
+    "confidence": "B",
+    "confidence_text": "边缘显著（p≤0.10, |r|≥0.15）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.05094879936012957,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "chemotherapy_damage",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": -0.16322304069777271,
+    "p": 0.14842578710644677,
+    "r_flipped_source": -0.16322304069777271,
+    "n_calib": 79,
+    "confidence": "C",
+    "confidence_text": "弱支持（p≤0.20, |r|≥0.10）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.0341371640296919,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "exhaustion",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.13722343543343074,
+    "p": 0.1409295352323838,
+    "r_flipped_source": 0.13722343543343074,
+    "n_calib": 79,
+    "confidence": "C",
+    "confidence_text": "弱支持（p≤0.20, |r|≥0.10）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.0336719418742827,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "emt",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.1266731301616013,
+    "p": 0.25787106446776614,
+    "r_flipped_source": 0.1266731301616013,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.03593244334416731,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "cytolytic",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 5,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.09031915456809318,
+    "p": 0.28785607196401797,
+    "r_flipped_source": 0.09031915456809318,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.16960995882749558,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "tgfb_exclusion",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 8,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.0778210269935062,
+    "p": 0.40929535232383807,
+    "r_flipped_source": 0.0778210269935062,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.05571264598984271,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "apoptosis",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 7,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": -0.07525883136490852,
+    "p": 0.5067466266866567,
+    "r_flipped_source": -0.07525883136490852,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.053341982566884584,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "ifng_18",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 18,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.03030144427481939,
+    "p": 0.8070964517741129,
+    "r_flipped_source": 0.03030144427481939,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.029808381820718446,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "proliferation",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 6,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.028296946067448394,
+    "p": 0.703648175912044,
+    "r_flipped_source": 0.028296946067448394,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.011942036108424266,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   },
+   {
+    "program": "antigen_presentation",
+    "direction": "uncertain",
+    "direction_from_score": "flat",
+    "score": -0.0,
+    "score_raw": 0.0,
+    "support_weight": 0.0,
+    "n_genes": 8,
+    "n_hit": 0,
+    "frac_hit": 0.0,
+    "r": 0.00844023502175527,
+    "p": 0.9455272363818091,
+    "r_flipped_source": 0.00844023502175527,
+    "n_calib": 79,
+    "confidence": "D",
+    "confidence_text": "不构成方向声明（探索性）",
+    "calibration_source": "program_eval_flip.json",
+    "retrospective": {
+     "observed_delta": -0.24660630812868475,
+     "sign_ok": null,
+     "note": "回顾性核查（仅本数据集有 post）；真实产品输入没有此项，不参与任何参数拟合"
+    }
+   }
+  ]
+ },
+ "L3_baselines": {
+  "description": "同一病人上三条路径的程序层 Δ 并排：CellGemma 分值经逐程序斜率映射到 Δ 单位（斜率只用其它组拟合，目标组不参与）；mean-shift = 同病人留一 Δ 均值；meanrev = 同病人均值基线 − 该组基线。单位同 pre/pert（log1p 归一化）。",
+  "n_groups_fit": 78,
+  "rows": [
+   {
+    "program": "ifng_18",
+    "model": -0.0,
+    "mean_shift": -0.005137647873906048,
+    "meanrev": -0.4317319983527854,
+    "observed": -0.029808381820718446,
+    "model_minus_mean_shift": 0.005137647873906048,
+    "model_minus_meanrev": 0.4317319983527854,
+    "slope_score_to_delta": 0.033987410717254855,
+    "n_fit_groups": 78,
+    "n_genes": 18
+   },
+   {
+    "program": "cytolytic",
+    "model": -0.0,
+    "mean_shift": -0.025870319906938492,
+    "meanrev": -1.0389353409794855,
+    "observed": -0.16960995882749558,
+    "model_minus_mean_shift": 0.025870319906938492,
+    "model_minus_meanrev": 1.0389353409794855,
+    "slope_score_to_delta": 0.5748908126998127,
+    "n_fit_groups": 78,
+    "n_genes": 5
+   },
+   {
+    "program": "exhaustion",
+    "model": -0.0,
+    "mean_shift": -0.008395275914583566,
+    "meanrev": -0.535766897750593,
+    "observed": -0.0336719418742827,
+    "model_minus_mean_shift": 0.008395275914583566,
+    "model_minus_meanrev": 0.535766897750593,
+    "slope_score_to_delta": 0.964673946551064,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   },
+   {
+    "program": "antigen_presentation",
+    "model": -0.0,
+    "mean_shift": 0.03153307338365589,
+    "meanrev": -0.6842547978255518,
+    "observed": -0.24660630812868475,
+    "model_minus_mean_shift": -0.03153307338365589,
+    "model_minus_meanrev": 0.6842547978255518,
+    "slope_score_to_delta": 0.250690406885221,
+    "n_fit_groups": 78,
+    "n_genes": 8
+   },
+   {
+    "program": "t_cell_inflamed",
+    "model": -0.0,
+    "mean_shift": -0.03472921056572023,
+    "meanrev": -0.793043064251453,
+    "observed": -0.05094879936012957,
+    "model_minus_mean_shift": 0.03472921056572023,
+    "model_minus_meanrev": 0.793043064251453,
+    "slope_score_to_delta": 1.2773403672948414,
+    "n_fit_groups": 78,
+    "n_genes": 9
+   },
+   {
+    "program": "tgfb_exclusion",
+    "model": -0.0,
+    "mean_shift": 0.0028243590441830004,
+    "meanrev": 0.14658684204039887,
+    "observed": -0.05571264598984271,
+    "model_minus_mean_shift": -0.0028243590441830004,
+    "model_minus_meanrev": -0.14658684204039887,
+    "slope_score_to_delta": 0.5473291321415245,
+    "n_fit_groups": 78,
+    "n_genes": 8
+   },
+   {
+    "program": "proliferation",
+    "model": -0.0,
+    "mean_shift": -0.04428591948560104,
+    "meanrev": 0.011129991188560888,
+    "observed": -0.011942036108424266,
+    "model_minus_mean_shift": 0.04428591948560104,
+    "model_minus_meanrev": -0.011129991188560888,
+    "slope_score_to_delta": 0.024081259792676755,
+    "n_fit_groups": 78,
+    "n_genes": 6
+   },
+   {
+    "program": "chemotherapy_damage",
+    "model": 0.0,
+    "mean_shift": 0.1137017411758184,
+    "meanrev": -0.08865653470962284,
+    "observed": -0.0341371640296919,
+    "model_minus_mean_shift": -0.1137017411758184,
+    "model_minus_meanrev": 0.08865653470962284,
+    "slope_score_to_delta": -2.0695704715938565,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   },
+   {
+    "program": "apoptosis",
+    "model": 0.0,
+    "mean_shift": -0.021242752783471108,
+    "meanrev": -0.1148386850076989,
+    "observed": -0.053341982566884584,
+    "model_minus_mean_shift": 0.021242752783471108,
+    "model_minus_meanrev": 0.1148386850076989,
+    "slope_score_to_delta": -1.4298400544199559,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   },
+   {
+    "program": "emt",
+    "model": -0.0,
+    "mean_shift": -0.04376113204410388,
+    "meanrev": 0.11632818265724684,
+    "observed": -0.03593244334416731,
+    "model_minus_mean_shift": 0.04376113204410388,
+    "model_minus_meanrev": -0.11632818265724684,
+    "slope_score_to_delta": 0.1581743266187672,
+    "n_fit_groups": 78,
+    "n_genes": 7
+   }
+  ],
+  "metrics": {
+   "model": {
+    "pearson": null,
+    "sign_acc": 0.0,
+    "mae": 0.0721711662050322,
+    "n": 10
+   },
+   "mean_shift": {
+    "pearson": -0.14224399619451486,
+    "sign_acc": 0.7,
+    "mae": 0.07666937212338815,
+    "n": 10
+   },
+   "meanrev": {
+    "pearson": 0.5962568063893721,
+    "sign_acc": 0.7,
+    "mae": 0.3446734923597944,
+    "n": 10
+   }
+  },
+  "increment_vs_baseline": {}
+ },
+ "qc": {
+  "n_genes": 36129,
+  "n_conditions_in_npz": 3011,
+  "n_groups": 79,
+  "target_mode": "group",
+  "target": "P12__Tcell",
+  "patient": "P12",
+  "celltype": "Tcell",
+  "n_rows_in_target": 40,
+  "n_lists": 1,
+  "list_tokens": 2,
+  "list_side_counts": {
+   "up": 2,
+   "down": 0
+  },
+  "list_file_note": "list 共 2 条 token（up 2 / down 0）",
+  "list_degenerate": true,
+  "min_tokens": 50,
+  "source_k": 1000,
+  "polarity": "flipped",
+  "polarity_live_check": {
+   "flipped_sign_acc": 0.541958041958042,
+   "as_listed_sign_acc": 0.458041958041958,
+   "n_pairs": 286,
+   "note": "池化（组 × 程序）符号一致率，含目标组；仅用于确认 flip 约定，不参与任何拟合"
+  },
+  "program_eval_source": "program_eval_flip.json",
+  "truncation": {
+   "top_n": 30,
+   "listed_tokens": 2
+  },
+  "runtime_s": 9.86
+ },
+ "limitations": [
+  "不输出绝对 LFC / 逐基因效应量：程序层 r≈0.2、p≈0.07（`program_eval_flip.json`），L2 属**探索性**，只能当方向假设，不能当结论。",
+  "不预测疗效：疗效概率由治疗前基线模型独立承担（`docs/74`），本报告不与其混算。",
+  "L1 的名次是**生成列表自己的顺序**，不是效应量；列表只覆盖约 5–10% 的基因。",
+  "L3 的「观测 Δ」只在回顾性场景存在（本演示数据集同时有 pre/post）；真实产品输入没有 post，L3 只剩「模型 vs 两条基线」的预测值对比。",
+  "反事实（同一病人同时接受两种方案）没有 ground truth，L3 仅做符号合理性与跨条件一致性核查。"
+ ],
+ "disclaimer": "本报告为**研究用途 / 非诊断用途**（research use only, not for diagnostic use）的方法学演示，不是诊断结论、不构成任何临床决策依据；所有排序与方向均为模型输出，未经前瞻性验证。",
+ "warnings": [
+  "P12__Tcell: 只有 1 条（去重后的）列表，样本均值化/不确定性不可估；该数据集的 gen_* 均为 symlink，同病人同细胞类型共享同一条 M3 列表",
+  "P12__Tcell: 共识列表只有 2 条 token（阈值 50）——**疑似生成退化**；L1 只能给出这少数候选、L2 的程序命中为 0、L3 的 CellGemma 列恒为 0。请检查该组在 gen 目录里的列表文件（本仓库 `gen_micro`/`gen_ot`/`gen_v2` 多指向 `gen_cellline_m3` 的共享列表，部分分组只有几字节），或改用 `--gen-dir gen_oracle` 看上限参考"
+ ]
+}
