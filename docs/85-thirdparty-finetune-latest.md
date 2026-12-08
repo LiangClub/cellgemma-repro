@@ -4,6 +4,9 @@
 > 核实方式：直接读 HF 模型卡与 GitHub raw README（`api.github.com` 当时被限流，改用 raw/镜像）。
 > 证据等级：**A** = 有代码 + 有数字 + 有对照基线；**B** = 有卡/有数字但代码未跑通；**C** = 仅声明。
 
+
+> **口径澄清（2026-12-08 14:20 追加）**：本文第 1、2 条的「Stage-1 LoRA / QLoRA」是**第三方在已发布的 CellGemma 基模上再做的第二轮 SFT**；我们的方案（`docs/79` §0、`docs/82`）是**冻结 Stage-1、只训 Stage-2 decoder**。两者不冲突：发布版 CellGemma 本身就是官方 SFT 的结果（1.18 亿 profiles / 13,000 步），我们把它当固定基模；第三方再微调是为了注入新背景（脑细胞/PBMC），结果全为负——这恰好支持我们「不动 Stage-1」的选择。
+
 | # | 时间 | 实例 | 动了什么 | 关键超参（原文） | 数据 | 结果（原文数字） | 证据 |
 |---|---|---|---|---|---|---|---|
 | 1 | 12-03（12-08 更新） | [`raphaelhauser/cellgemma-brain`](https://github.com/raphaelhauser/cellgemma-brain) | Stage-1 **LoRA** + 脑专用 Stage-2 decoder | LoRA `r=16, α=32, dropout=0.05`，**只挂 `q_proj, o_proj`**；冻结 `embed_tokens / embed_tokens_per_layer / lm_head / .mlp. / norm`；AdamW lr `1e-4`, wd `0.01`, clip `1.0`；**microbatch 1 × 累积 16 = 96 步（1,536 样本）**，`max_seq 8,192`；decoder：**fresh init、lr 1e-3、wd 1e-4、batch 256 条基因记录、1,000 updates** | 24 个公开人脑 Perturb-seq cohort，**352,002 细胞** | **64 条预注册判据失败 30 条**；无变体赢 mean-shift；**正确基因与随机换靶基因同分**；IFN-γ 响应保留；三个留出 cohort 上对 non-targeting 仍报数百基因变化 | **A** |
