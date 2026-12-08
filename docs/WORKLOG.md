@@ -173,3 +173,5 @@
 - `meanrev_cond.py`：条件级（82 条件）prior 0.307 / meanrev 0.289（top5% 0.433/0.349）→ 条件级先验仍领先。
 - 结论：pair 级（3-cell）评价被抽样噪声统治；所有后续比较必须并列 meanrev 基线。已推 `babfe41`。
 - 同步启动 `handoff-writer` 子智能体撰写 `docs/70-handoff-summary.md`（供其他 agent 审核与新方向）。
+- 2026-12-08 11:03 · docs/71-guide-vs-our-impl.md：对照外部指南，官方 decoder 13 维/2,619 参数 vs 指南 3G 网络；指南 §3.2 路线已被 v2+meanrev 证伪（0.472→no_xbase 0.019，meanrev 0.573）；采纳「残差目标+按批次各训+13 维基线」。
+
