@@ -15,6 +15,7 @@ Source 用该条件的 pre 伪 bulk（组内 micro pseudobulk 均值）；
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -97,6 +98,10 @@ def main() -> int:
     ap.add_argument("--k-source", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--limit", type=int, default=0, help="只跑前 N 个条件（冒烟）")
+    ap.add_argument("--min-bytes", type=int, default=0,
+                    help="已存在但小于该字节数的文件视为坏输出（立即 EOS 的空列表），重跑")
+    ap.add_argument("--attempt-seeds", default="",
+                    help="逗号分隔的 seed 序列；给出多个即进入重采样模式（batch=1）")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -120,10 +125,10 @@ def main() -> int:
         d.mkdir(parents=True, exist_ok=True)
         for key in conds:
             f = d / f"gen_{key}_s0.txt"
-            if f.exists() and f.stat().st_size > 0:
+            if f.exists() and f.stat().st_size >= args.min_bytes:
                 continue
             todo.append((arm, key))
-    print(f"{len(todo)} generations to run", flush=True)
+    print(f"{len(todo)} generations to run (min_bytes={args.min_bytes})", flush=True)
     if not todo:
         return 0
 
@@ -156,6 +161,45 @@ def main() -> int:
         (out_root / "prompts" / f"{arm}__{key}.txt").write_text(p, encoding="utf-8")
 
     bs = max(1, args.batch)
+    attempt_seeds = [int(s) for s in args.attempt_seeds.split(",") if s.strip() != ""]
+    if len(attempt_seeds) > 1:
+        # 重采样模式：某些条件在 seed=0 下第一两个 token 就 EOS（空列表），
+        # 换 seed 逐个试，取第一个 >= min_bytes 的结果；全失败则留最长的一次。
+        manifest = (out_root / "_resample_manifest.jsonl").open("a", encoding="utf-8")
+        n_done = 0
+        for arm, key, p in built:
+            target = out_root / arm / f"gen_{key}_s0.txt"
+            prev = target.read_text(encoding="utf-8", errors="replace") if target.exists() else ""
+            best_text, best_seed, accepted = prev, ("prev" if prev else None), False
+            if len(prev) >= args.min_bytes:
+                accepted = True
+            for seed in attempt_seeds:
+                if accepted:
+                    break
+                t1 = time.time()
+                text = generate_batch(tok, model, [p], n_samples=1,
+                                      max_new_tokens=args.max_new_tokens,
+                                      seed=seed, batch_size=1)[0]
+                text = text if isinstance(text, str) else "".join(text)
+                if len(text) > len(best_text):
+                    best_text, best_seed = text, seed
+                if len(text) >= args.min_bytes:
+                    accepted = True
+                    break
+                print(f"  retry {arm}/{key} seed={seed} -> {len(text)}B "
+                      f"({time.time() - t1:.0f}s)", flush=True)
+            (out_root / arm / f"gen_{key}_s0.txt").write_text(best_text, encoding="utf-8")
+            rec = {"arm": arm, "cond": key, "seed": best_seed,
+                   "bytes": len(best_text), "accepted": accepted}
+            manifest.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            manifest.flush()
+            n_done += 1
+            print(f"[{n_done}/{len(built)}] {arm}/{key} seed={best_seed} "
+                  f"{len(best_text)}B accepted={accepted}", flush=True)
+        manifest.close()
+        print(f"done {n_done} files in {(time.time() - t0) / 60:.1f} min", flush=True)
+        return 0
+
     n_done = 0
     for start in range(0, len(built), bs):
         chunk = built[start:start + bs]

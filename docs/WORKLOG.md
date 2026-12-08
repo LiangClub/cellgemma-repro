@@ -203,3 +203,15 @@
 - 三份样例（`docs/examples/virtual_cell_report_P12_*.{json,md}`）：① `P12__Tcell`（gen_micro）**列表退化**——该组只有 11 字节（`+SGK3 +DTX3`），而 P12 的 Myeloid/Bcell/Epithelial/Stromal 都是 7.2–7.5 KB，只有 Tcell 塌了；脚本如实报警（L1 2 候选、L2 0/10 方向、L3 model 列恒 0），结论是该分组需补 M3 生成。② `P12__Myeloid` 健康：L1 30/30、覆盖 Source top-1000 的 33.8%，L2 仅 `t_cell_inflamed` ↓（B 级，r=0.208 / p=0.069，观测 Δ 符号对），L3 model r **−0.245** vs mean-shift **0.400** → **模型在程序层输给免训练基线**（963 基因里仅 5–8 个命中程序，分值几乎全 0，斜率映射退化成噪声）。③ `P12__Tcell_oracle`（标签上限参考）：L2 2/10（`t_cell_inflamed`↓、`exhaustion`↑），L3 model 0.573 ≈ meanrev 0.596。
 - 文档 `docs/78-product-demo.md`：用法 / 输出解读 / 三样例 / 与现存脚本关系 / 限制 / 复现。明确「不输出绝对 LFC、不预测疗效」，并按 docs/76 把 L2 钉为探索性（病人级交叉拟合后无正显著、极性在自由斜率下被代数吸收，`--polarity` 只影响方向符号）。
 - 下一步（数据侧）：补 P12__Tcell 等退化分组的 M3 采样（79→×3），否则病人级伪 bulk 的 L1 覆盖率与 L2 命中都不可用；产品侧建议把「模型 vs mean-shift」差值写进对外报告前的门槛检查。
+
+## 2026-12-08 13:20–14:30 · E-77 · 三臂反事实生成（化疗 / 化疗+PD-1 / 仅 PD-1）
+
+- 新脚本 `code/scripts/pipeline/gen_arms.py`：15 留出条件（P12/P13/P16 × 5 细胞类型）× 3 臂，Source = 条件内 `pre_pb` 均值，`x_base = clip(pre + Δ̄_cell(训练病人同细胞类型), 0)`，`regime="cellline"`、top-1000、T=0.7、seed=0、`max_new_tokens=2048`、batch 2；只改 `build_drug_text` 的扰动描述（`chemotherapy` / `chemotherapy + tislelizumab` / `tislelizumab`，浓度均为 clinical standard dose）。产物 `projects/zuominglei/runs/gen_arms/<arm>/gen_<pid>__<ct>_s0.txt`。
+- **生成脆弱**：主 run 41.5 min / 45 条，其中 **21/45 在 `Target: ` 后立即 EOS**（12–1,659 字节）；逐条 `batch=1, seed=0` 仍 1.9 s 塌缩 → 不是批问题。加 `--min-bytes`（3,000）与 `--attempt-seeds` 做多 seed 重采样（batch 1，seed 1–20，5 轮），**修到 44/45 可用**，仅 `chemo_pd1/P13__Stromal`（217 B）无输出。重采样记录 `runs/gen_arms/_resample_manifest.jsonl`。
+- 极性标定（`polarity_eval.py`，micro_pairs + gen_micro + `cellline_ho` + P12/P13/P16，n=565）：as-listed r_listed **0.0282** vs flipped **0.0682**（r_top5 反向 0.0329 vs 0.0219）→ 主分析取 `flip=True`，并把指标冲突写进文档。
+- 新脚本 `code/scripts/pipeline/arms_eval.py`（CPU）：有符号支持度 `Σ sign/rank` + 配对符号检验（精确二项），输出 `projects/zuominglei/qc/arms_eval.json`（另有 `_all15` / `_rawpol` 两个敏感性版本）。
+- 主结果（flip=True，n=14）：**H1 不成立**。`pd1 − chemotherapy` 配对差 ifng_18 **−0.0052**（p=0.50，同号 7+/6−）、cytolytic **−0.0147**（p=0.89，4+/7−）、t_cell_inflamed **−0.0009**（p=0.89，4+/7−）；`n_programs_supported=0/3`、三项同正条件 0/14。换 `flip=False` 差值整体反号但仍不显著（最小 p=0.27）；含 217 B 退化文件的 n=15 版本同上。
+- 三臂确实不同：基因集 Jaccard 仅 **0.09–0.11**、同号率 0.67–0.73、列表长度中位 1,024 token（三臂一致）；程序基因覆盖率 0.11–0.15（随机期望 2.8%）——程序基因有 3–5 倍富集，但**有符号支持度自相抵消**（|均值| ≤ 0.11，多数 ≤ 0.02）。
+- 组合臂（`chemo_pd1`）在 T 细胞程序上更负（ifng −0.112 / cytolytic −0.098），但幅度由 3–4 个条件撑起、且方向与"免疫治疗增强 IFN-γ"预期相反，判为噪声而非机制。
+- 文档 `docs/77-counterfactual-arms.md`：方法 / 三臂表 / 逐条件明细 / 稳健性 / 局限（无反事实 ground truth、极性标定弱且指标冲突、支持度符号自消、生成脆弱与重采样选择偏差、2048 截断、n=14 功效不足、未做条件内多 seed 重复）。
+- 下一步若要回到这个假设：最小可行设计 3 seed × 3 臂 × 15 条件 = 135 条（约 2.5 h GPU），并改为"条件内多 seed 平均后再做配对"，同时给支持度加"程序内正负成员数"与置信区间，而不是单点求和。

@@ -73,6 +73,8 @@ def main() -> int:
     ap.add_argument("--signatures", default="code/scripts/pipeline/signatures.json")
     ap.add_argument("--polarity", default="/work/projects/zuominglei/qc/polarity_arms.json")
     ap.add_argument("--flip", default="auto", choices=("auto", "true", "false"))
+    ap.add_argument("--min-bytes", type=int, default=3000,
+                    help="小于该字节数的生成文件视为退化输出，排除出配对分析")
     ap.add_argument("--out", default=DEFAULT_OUT)
     args = ap.parse_args()
 
@@ -120,7 +122,12 @@ def main() -> int:
         for arm in ARMS:
             f = gen_dir / arm / f"gen_{cond}_s0.txt"
             if not f.exists():
-                missing.append(str(f))
+                missing.append({"file": str(f), "reason": "absent"})
+                continue
+            size = f.stat().st_size
+            if size < args.min_bytes:
+                # 立即 EOS 的空/残列表：不进主分析（会系统性压低该臂支持度）
+                missing.append({"file": str(f), "reason": "degenerate", "bytes": size})
                 continue
             items, _ = parse_gene_list(f.read_text(encoding="utf-8", errors="replace"))
             sup = {}
@@ -159,6 +166,7 @@ def main() -> int:
                          for pr, v in per.items()},
             "n_items_median": float(np.median(stat[arm]["n_items"])) if stat[arm]["n_items"] else 0.0,
             "n_items_mean": float(np.mean(stat[arm]["n_items"])) if stat[arm]["n_items"] else 0.0,
+            "n_files_used": len(stat[arm]["n_items"]),
             "coverage": {pr: float(np.mean([
                 len(sigs[pr] & stat[arm]["listed"][i]) / max(1, len(sigs[pr]))
                 for i in range(len(stat[arm]["listed"]))])) for pr in progs},
@@ -254,7 +262,8 @@ def main() -> int:
                            "support": r["support"]} for r in rows],
     }
     if missing:
-        res["missing"] = missing
+        res["excluded"] = missing
+        res["meta"]["n_excluded"] = len(missing)
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
