@@ -59,6 +59,57 @@ Target: <turn|>
 6. token 预算：Source-only 实测 ≈4.2k token；加先验句 ≈5.2k；上限 16k，输出 8,192。
 7. 模型**看不到**：患者 ID、细胞数、Group、PEffect2、疗效标签、靶基因、任何数值矩阵。
 
+### 0.5.1 字段取值（三臂 × 五细胞类型，逐字定稿）
+
+| 字段 | 化疗臂 | 化疗+PD-1 臂 | PD-1 臂 |
+|---|---|---|---|
+| `Drug name` | `chemotherapy (platinum doublet)` | `chemotherapy (platinum doublet) + tislelizumab` | `tislelizumab` |
+| `Drug SMILES` | 省略整行（无单化合物） | 省略整行 | 省略整行（抗体无 SMILES） |
+| `Concentration` | `clinical standard dose (platinum doublet, AUC 5-6, every 3 weeks)` | `clinical standard dose (platinum doublet + tislelizumab 200 mg, every 3 weeks)` | `clinical standard dose (tislelizumab 200 mg, every 3 weeks)` |
+| `Drug description` | `platinum-based cytotoxic chemotherapy` | `platinum-based chemotherapy combined with anti-PD-1 checkpoint blockade` | `anti-PD-1 monoclonal antibody checkpoint inhibitor` |
+| `Cell name` | `T cell` / `Myeloid` / `B cell` / `Epithelial` / `Stromal`（五选一） | 同 | 同 |
+| `Cell line description` | `primary human NSCLC tumor-infiltrating {cell} cells, treatment-naive biopsy` | 同 | 同 |
+| `Source` | 该配对 pre 伪 bulk 表达 top-1,000（18,238 空间） | 同 | 同 |
+| `Mean Cell Line prediction` | `x_base = max(0, pre + Δ̄_cell)` 的 top-1,000 | 同 | 同 |
+| `Target:` | 空（模型续写） | 空 | 空 |
+
+**为什么省略 SMILES**：论文给化合物时才用 SMILES；我们三个臂是「方案」而非单化合物（PD-1 是抗体、无 SMILES）。省略整行、不写 `N/A`，避免制造模型没见过的字面量；这一点写进 QC 记录。
+
+### 0.5.2 推理超参（定案）
+
+`T=0.7`、`seed=0`、`max_new_tokens=8192`、`bf16`、`add_special_tokens=False`、turn 模板不变；`M=3`（同条件 3 个 seed 采样）；batch 先 2，OOM 降到 1，**不降 8,192**。
+
+### 0.5.3 输入自检（代码断言，任一失败即中止）
+
+1. 指令逐字等于 Table M.2 cellline 原文（`assert prompt.startswith(INSTRUCTION)`）；
+2. `Source:` 与 `Mean Cell Line prediction:` 各出现 1 次；
+3. Source 基因数 = min(1000, 非零基因数)，且全部 ∈ 18,238；重复基因数 = 0；
+4. `Target:` 之后为空；
+5. 剂量串含 `mg` 或 `AUC` 等可读单位；
+6. tokenized 长度 ≤ 16,000（Source+先验各 1,000 时实测 ≈5.2k）；
+7. 同一 (病人, 细胞类型, 臂) 的 3 个 seed prompt **逐字节相同**（只有采样种子不同）。
+
+### 0.5.4 完整示例（P12__Tcell，化疗臂，示意截断）
+
+```
+Infer the transcriptional shifts in the single-cell sample, using 'Source:' as a reference, upon
+treatment with the given perturbation under the defined conditions. You are given the mean cell line
+reactivity prediction in 'Mean Cell Line prediction:' and you need to predict the residual from that
+mean to the true final expression.
+
+Drug name: chemotherapy (platinum doublet)
+Concentration: clinical standard dose (platinum doublet, AUC 5-6, every 3 weeks)
+Drug description: platinum-based cytotoxic chemotherapy
+Cell name: T cell
+Cell line description: primary human NSCLC tumor-infiltrating T cells, treatment-naive biopsy
+
+Source: MALAT1 TMSB4X B2M ACTB EEF1A1 RPL13 ... (共 1,000 个)
+
+Mean Cell Line prediction: MALAT1 TMSB4X B2M ACTB ... (共 1,000 个)
+
+Target: 
+```
+
 ## 0.6 切分与「群体平均反应基线」的定义
 
 ### 0.6.1 切分（三层，互不重叠）
@@ -129,17 +180,24 @@ Target: <turn|>
 
 预计：18 病人 × 88 样本，CPU 约 15–25 min。
 
-### 1.3 对照配对（E6）
+### 1.3 对照配对（E6）：论文是 Sinkhorn + 平方欧氏，在 50 维 PCA 空间
 
-论文用 OT 做 control pairing。实现：
+论文原文（M.2.2 末）：
 
-- 对每个「病人 × 细胞类型」：Pre 伪 bulk 集合 `P`（n_p 条）、Post 集合 `Q`（n_q 条）；
-- 代价矩阵 `C[i,j] = 1 − cos(pre_i, post_j)`（log1p 空间）；
-- `γ = ot.emd(a, b, C)`，`a = 1/n_p`、`b = 1/n_q`；
-- 每对权重 `γ[i,j] > 0` 即为一条配对，权重作为后续加权的样本权重（评估时按权重聚合）；
-- 产物 `pairs_v2.npz`：`pre_pb/pert_pb (n,18138?)`、`pair_weight`、`pid/celltype`。
+> Rather than pairing randomly within this pool, we establish a bijective OT map between perturbed pseudobulks `Ypert ∈ R^{M1×d}` and matched control pseudobulks `Xctrl ∈ R^{M1×d}` **in 50-dimensional PCA space**. We solve the entropy-regularized Kantorovich OT problem via the **Sinkhorn algorithm** with cost matrix `C_ij = ||y_i − x_j||²₂` and regularization parameter `ε = 0.05 · C̄`. Discrete deterministic 1-to-1 pairings are extracted via **linear sum assignment on the negative transport plan**.
 
-预计：CPU 20–30 min（POT 需装 `pot`）。
+落实到我们：
+
+1. 空间：对每个「病人 × 细胞类型」，把 Pre 与 Post 的微伪 bulk 一起投到**同一套 50 维 PCA**（用该病人该细胞类型的 Pre+Post 合并矩阵拟合 PCA，避免两套坐标）；
+2. 代价：`C[i,j] = ||pre_i − post_j||²₂`（**平方欧氏**，不是余弦）；
+3. Sinkhorn：`ε = 0.05 × mean(C)`，`ot.sinkhorn(a, b, C, reg=eps, numItermax=1000)`，`a=b=均匀`；
+4. 若 `n_pre ≠ n_post`：多的一侧**有放回重采样**到等量（论文对 control 也这么做），再跑 OT；
+5. 取配对：`linear_sum_assignment(−γ)` 得到 1-1 映射，写成 `(pre_idx, post_idx)`；
+6. **重要**：论文明确「测试时只用 control 与训练得到的先验 Δ̄，所有指标都在**条件均值/无序分布**上算，不用配对残差」——所以 OT 只影响**训练 target/decoder**，不影响推理输入，也不影响评估口径。
+
+产物：`pairs_v2.npz`（`pre_pb/pert_pb` 18,238 维、`pid/celltype`、`pair_idx`）。
+
+预计：CPU 20–30 min（需 `pip install pot`）。
 
 ---
 
@@ -213,11 +271,11 @@ Target: <turn|>
 | P1 | 重算微伪 bulk（k=3、depth=10,000、精确指派） | `micro_pb_v2.rds` | 20 min |
 | P2 | OT 配对 | `pairs_v2.npz` | 30 min |
 | P3 | target（Wilcoxon ≥4.2） | `target_v2.json` | 10 min |
-| P4 | 协议校验：15 留出条件 × M=1 生成 | `gen_v2/…_s0.txt` | 30 min GPU |
+| P4 | 15 留出条件 × **M=3** 生成（8,192 token，不降档） | `gen_v2/…_s{0,1,2}.txt` | 1.5 h GPU |
 | P5 | decoder 训练（论文默认 + F1/F2） | `decoders_local/zuominglei/v2_paper` | 5 min |
 | P6 | 评估：r / NR / sign / 检索 | `qc/v2_paper_eval.json`、图表 | 10 min |
 | P7 | 与旧口径对照 + 文档 | `docs/80-paper-faithful-results.md` | 20 min |
-| P8 | （可选）M=10 正式跑 | 4–5 h GPU |
+| P8 | （可选）M=10 正式跑 | 15 h GPU |
 
 总 GPU 预算：P4 ~0.5 h、P8 ~4.5 h；其余 CPU。
 
@@ -240,15 +298,16 @@ Target: <turn|>
 |---|---|
 | 18,238 映射丢基因过多（>55% 丢失） | 记录丢失列表；若 >55%，改用「单 token 基因集 18,757」并在文档标注 |
 | OT 在 n_p≠n_q 时退化为均匀分配 | 同时保留最近邻配对做对照，报两种配对的相关性 |
-| 8,192 token 在 3090 上 OOM | 降到 4,096 + 分段生成；不可用 2,048（会截断到 ~500 基因） |
+| 8,192 token 在 3090 上 OOM | 先降 batch 到 1 + `expandable_segments`；仍 OOM 才降 4,096（并记录），不降 2,048 |
 | 微伪 bulk 每簇 3 个细胞导致亚群条件不足 | 亚群仅评估「伪 bulk 数 ≥ 5」的条件，其余标注 |
 
 回滚：全部新产物带 `_v2` 后缀，旧文件不动；文档明确「旧口径结果不可与新口径混引」。
 
 ---
 
-## 8. 待确认的 3 个小决策（不阻塞，默认值已选）
+## 8. 已定案（无需再确认）
 
-1. OT 的代价：余弦（默认）还是欧氏；
-2. 8,192 是否需要先试 4,096（默认先 8,192，OOM 再降）；
-3. 是否同时跑 M=3（GPU 约 1.5 h）以先看方差（默认先 M=1 校验，再决定）。
+1. OT 代价：**平方欧氏，50 维 PCA，Sinkhorn ε=0.05·C̄**（论文原文）；
+2. 生成长度：**8,192，不降档**；OOM 时先降 batch，再考虑 4,096；
+3. 采样数：**直接 M=3**（15 条件 × 3 = 45 条，约 1.5 h GPU）；
+4. 定深 10,000、k=3、基因空间 18,238、病人级留出 P12/P13/P16——见 §0.5/§0.6/§1。
