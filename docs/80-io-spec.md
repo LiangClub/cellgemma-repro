@@ -1,5 +1,7 @@
 # CellGemma 输入 / 输出方案（测试用规范）
 
+> **2026-12-08 定案**：训练行=81 条件级；评估 M=10；cap150 保留（论文无规定）；MSE α=50 为主、Huber 仅敏感性；task=7。执行版见 `docs/88-io-exec-checklist.md`，微调定稿见 `docs/87-decoder-finetune-final.md`。
+
 > 版本 v1.0 · 2026-12-08 · 依据：论文（M.1.3、M.2.2、M.3）、官方 HF 仓库 `google/cellgemma-e4b`、官方 Space `engine.py`、第三方复现（`alex00010/cellgemma-measured`、`subho004/cellgemma-teardown`、`ZhaojieC/cellgemma-bench`、`LEEGIYEONG/CellGemma-StressTest`、`radutanasa/cellgemma-lusc-bench`）。
 > 本文件只写「输入什么、输出什么、怎么落盘、怎么验」，不含训练细节（见 `docs/79`）。
 
