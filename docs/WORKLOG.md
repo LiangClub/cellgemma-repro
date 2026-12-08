@@ -164,3 +164,12 @@
 - 已在容器 `cellgemma` 后台启动（`/tmp/v2cv.log`），CPU 训练，不占他人 GPU。
 - 同步完成：`wiener_eval.py`（cellgemma-plus 的 Wiener 收缩）跑完 15 留出条件，**全部为负**（最好 +0.0004）→ 机制不适用我们（列表不截断）。
 - 结论待 v2 出数：若 A/B AUC ≈ 0.5 且 r_model < r_prior，则「冻结模型 + 自训 decoder」在本队列无解，主线转「排序+不确定性」产品化。
+
+## 2026-12-08 10:38 · v2 结果与「回均值」伪信号（docs/65）
+
+- `v2_decoder_cv.py`：5 折患者级 CV，r_model **0.472** vs r_prior **0.287**，A/B AUC 0.920。
+- `v2_ablate.py`：full 0.472 / **no_xbase 0.019** / **only_xbase 0.473** / meanrev（免训练）**0.573** → 模型只学到 x_base 的回均值，无列表信号。
+- `meanrev_vs_model.py`：pair 级 k562 0.074 vs meanrev 0.525；micro_ho 0.267 vs 0.528。
+- `meanrev_cond.py`：条件级（82 条件）prior 0.307 / meanrev 0.289（top5% 0.433/0.349）→ 条件级先验仍领先。
+- 结论：pair 级（3-cell）评价被抽样噪声统治；所有后续比较必须并列 meanrev 基线。已推 `babfe41`。
+- 同步启动 `handoff-writer` 子智能体撰写 `docs/70-handoff-summary.md`（供其他 agent 审核与新方向）。

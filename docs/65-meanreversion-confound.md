@@ -95,3 +95,20 @@ python code/scripts/pipeline/meanrev_vs_model.py --pairs datasets/atlas-zuomingl
 python code/scripts/pipeline/meanrev_cond.py --pairs datasets/atlas-zuominglei/pairs/micro_pairs.npz \
   --out projects/zuominglei/qc/meanrev_cond.json
 ```
+
+
+## 8. 符号极性：不是常数，而是「解码器约定 × 列表约定」
+
+`polarity_check.py`（不经过 decoder，直接比列表符号与条件级 Δ）：n=1,770,778 个基因-条件对，sign_acc **0.493**、Spearman(带符号名次, Δ) **−0.025** → 全局层面几乎无极性、略偏反。
+
+`polarity_eval.py`（经过 decoder，15 个留出条件、sign_clamp）补跑：
+
+| decoder | 原样 r | 符号取反 r |
+|---|---:|---:|
+| `k562`（官方） | **0.0337** | −0.0009 |
+| `micro_ho`（自训） | 0.0169 | **0.1098** |
+
+结论：官方 decoder 对「原样」略好、自训 decoder 对「取反」明显更好 —— 极性不是全局常数，而是**「列表约定」与「decoder 训练时见到的约定」叠加**的结果。因此：
+
+- 不能用一个全局翻转去修所有 decoder；
+- 任何跨 decoder 的比较，必须先用少量留出条件**逐 decoder 定标极性**，再固定。

@@ -101,7 +101,7 @@ def main() -> int:
                 if not ds:
                     continue
                 d_hat = np.mean(ds, axis=0)
-                li = np.array(sorted(listed), dtype=int)
+                li = np.array([gidx[g] for g in sorted(listed)])
                 per_all.append(pearson(d_hat[li], t[li]) if li.size > 5 else np.nan)
                 k = max(1, int(0.05 * len(t)))
                 top = np.argsort(-np.abs(t))[:k]
