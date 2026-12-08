@@ -17,9 +17,10 @@ log2TPM，24 例）转成 Stage-1 的 prompt 输入，并输出解码用的基�
 * **log1p 严格单调** ⇒ top-1000 的选择与是否 log1p 无关；log1p 只影响数值（影响
   decoder 的 x_base 量级，见 docs/96a 第 5 节）。
 * **prompt**：``build_drug_text(DRUG, None, "clinical standard dose", None,
-  "NSCLC tumor", DESC)`` + ``build_prompt(..., prior_expr=None,
-  regime="unconditioned", k_source=1000)``。与内部只有 Cell name / 描述不同（内部是
+  "NSCLC tumor", DESC)`` + ``build_prompt(..., prior_expr=Delta-bar_global,
+  regime="global", k_source=1000)``。与内部只有 Cell name / 描述不同（内部是
   ``patient tissue`` + 单细胞描述），因为外部是 bulk、没有细胞类型。
+  ``--regime unconditioned`` 保留旧行为（无先验块），仅作敏感性分析用。
 
 输出（默认 ``reports/external_prompts/<cohort>/``）：
 
@@ -337,6 +338,14 @@ def main() -> int:
     ap.add_argument("--norm", default="cp10k", choices=("cp10k", "renormalize"),
                     help="cp10k=TPM/100；renormalize=限定空间后归一到 1e4")
     ap.add_argument("--k-source", type=int, default=1000)
+    ap.add_argument("--regime", default="global",
+                    choices=("global", "cellline", "perturbation", "unconditioned"),
+                    help="与内部 Stage-1 一致：默认 global（Mean Global prediction 先验块）")
+    ap.add_argument("--prior-npz",
+                    default="datasets/atlas-zuominglei/pairs/cohort_pairs.npz",
+                    help="Delta-bar 的来源；与 gen_pairs_bulk.py --prior-npz 同义")
+    ap.add_argument("--prior-exclude-patients", default="P12,P13,P16",
+                    help="与内部生成一致：67 个训练条件 = 全部条件减去留出病人")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out-dir", default="")
     ap.add_argument("--compare-internal", action="store_true",
@@ -384,15 +393,53 @@ def main() -> int:
     sel = range(len(samples)) if not args.limit else range(min(args.limit, len(samples)))
 
     drug = P.build_drug_text(DRUG, None, "clinical standard dose", None, CELL_NAME, CELL_DESC)
+
+    # ---- Mean Global prediction prior (lead decision, 2026-12-08 17:0x):
+    # the external lists must be generated under the *same* Stage-1 regime as the
+    # internal ones, i.e. regime="global" with the dataset-wide mean shift Delta-bar
+    # as the prior block.  External patients are not part of the internal cohorts,
+    # so there is nothing to exclude: use the internal 67 training conditions
+    # (all of cohort_pairs.npz minus P12/P13/P16) exactly as gen_pairs_bulk.py does.
+    prior, prior_meta = None, {"regime": args.regime, "prior": None}
+    if args.regime != "unconditioned":
+        if not os.path.exists(args.prior_npz):
+            raise SystemExit(f"regime={args.regime} 需要 --prior-npz，但 {args.prior_npz} 不存在")
+        pz = np.load(args.prior_npz, allow_pickle=True)
+        pgenes = [str(g) for g in pz["genes"]]
+        pconds = [str(c) for c in pz["conds"]]
+        excl = {p.strip() for p in args.prior_exclude_patients.split(",") if p.strip()}
+        selc = [i for i, c in enumerate(pconds) if c.split("__")[0] not in excl]
+        d = (np.asarray(pz["pert_pb"], float)[selc].mean(1)
+             - np.asarray(pz["pre_pb"], float)[selc].mean(1))
+        dbar = d.mean(0)                     # (n_npz_genes,) mean shift over conditions
+        pg = {g: i for i, g in enumerate(pgenes)}
+        pg_up = {g.upper(): i for i, g in enumerate(pgenes)}
+        prior = np.zeros(len(SPACE), np.float32)
+        n_map = 0
+        for j, g in enumerate(SPACE):
+            i = pg.get(g, pg_up.get(g.upper()))
+            if i is not None:
+                prior[j] = dbar[i]
+                n_map += 1
+        prior_meta = {"regime": args.regime, "prior": args.prior_npz,
+                      "n_conditions": len(selc), "excluded_patients": sorted(excl),
+                      "n_genes_mapped": n_map, "n_genes_space": len(SPACE),
+                      "mean_abs_dbar": float(np.abs(prior).mean()),
+                      "n_positive": int((prior > 0).sum()),
+                      "definition": "mean over training conditions of pert_pb - pre_pb"}
+        print(f"[prior] regime={args.regime} conds={len(selc)} mapped={n_map}/{len(SPACE)} "
+              f"mean|d|={prior_meta['mean_abs_dbar']:.4f}", flush=True)
+
     recs, src_sets, prompt_lens = [], [], []
     for i in sel:
         vec = X[i]
         idx = topk(vec, args.k_source)
         genes_src = [SPACE[j] for j in idx]
-        prompt = P.build_prompt(drug, SPACE, vec, prior_expr=None,
-                                regime="unconditioned", k_source=args.k_source)
+        prompt = P.build_prompt(drug, SPACE, vec, prior_expr=prior,
+                                regime=args.regime, k_source=args.k_source)
         s = dict(samples[i])
         s.update({
+            "regime": args.regime,
             "n_space_genes_measured": int((vec > 0).sum()),
             "n_source": len(genes_src),
             "source_head": genes_src[:12],
@@ -410,6 +457,8 @@ def main() -> int:
         "cohort": args.cohort, "gene_space": args.gene_space, "space_size": len(SPACE),
         "n_samples_built": len(recs), "n_samples_total": len(samples),
         "coverage": cov,
+        "regime": args.regime,
+        "prior": prior_meta,
         "n_pos": int((y == 1).sum()), "n_neg": int((y == 0).sum()), "n_unknown": int((y == -1).sum()),
         "prompt_len_med": int(np.median(prompt_lens)) if prompt_lens else 0,
         "n_source_med": int(np.median([len(s) for s in src_sets])) if src_sets else 0,

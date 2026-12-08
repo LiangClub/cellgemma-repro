@@ -353,8 +353,17 @@ def main() -> int:
             delta = np.clip(np.nan_to_num(np.asarray(out["delta"], float)), -1e3, 1e3)
             D.append(delta)
             hit = [(sg, g) for sg, g in items if delta[g2i[g]] != 0.0]
-            ds = np.array([delta[g2i[g]] for _, g in hit], float)
-            sg_ = np.array([sg for sg, _ in hit], int)
+            # Under sign_clamp a listed gene whose predicted direction contradicts
+            # the list is clipped to exactly 0 and therefore disappears from `hit`.
+            # Reporting |delta| / sign agreement on `hit` alone is tautological
+            # (all remaining entries agree by construction), so the honest numbers
+            # below are computed over ALL listed genes, zeros included.
+            cols_all = np.array([g2i[g] for _, g in items], int)
+            sg_all = np.array([sg for sg, _ in items], float)
+            ds_all = np.asarray(delta[cols_all], float)
+            nz = ds_all != 0.0
+            ds = ds_all[nz]
+            sg_ = sg_all[nz]
             sig_out, comp = {}, []
             for k, idx in sig_idx.items():
                 md = float(np.mean(delta[idx])) if idx else float("nan")
@@ -368,15 +377,22 @@ def main() -> int:
                               "support": sf(sup), "n_hit": nh, "n_genes": len(idx)}
                 if k in IMM4:
                     comp.append(md)
-            pcomp = [float(np.mean(prior[idx])) if idx else float("nan") for idx in
+            # No-information reference = "predicted expression = sample baseline +
+            # mean-shift prior", i.e. the B-signature baseline of docs/96a §4.5.1
+            # (score = mean_{g in sig}(X_i,g) + mean(Delta-bar_g)).  Using the prior
+            # alone would be constant across samples and give AUC 0.500 by
+            # construction, which is *not* the baseline we must beat.
+            pcomp = [float(np.mean(X[i][idx] + prior[idx])) if idx else float("nan") for idx in
                      (sig_idx[k] for k in IMM4)]
             rows.append({
                 "sample": s, "split": rec.get("split"), "y": int(rec.get("y", 0)),
-                "n_items": len(items), "n_hits": len(hit),
-                "sign_agreement_decoder_vs_list": sf(np.mean(np.sign(ds) == sg_)) if len(ds) else None,
-                "delta_mean_abs": sf(np.mean(np.abs(ds))) if len(ds) else None,
-                "delta_p95_abs": sf(np.percentile(np.abs(ds), 95)) if len(ds) else None,
-                "delta_frac_negative": sf(np.mean(ds < 0)) if len(ds) else None,
+                "n_items": len(items), "n_hits": int(nz.sum()),
+                "sign_agreement_decoder_vs_list": sf(np.mean(np.sign(ds_all) == sg_all)),
+                "sign_agreement_on_nonzero": sf(np.mean(np.sign(ds) == sg_)) if len(ds) else None,
+                "delta_mean_abs": sf(np.mean(np.abs(ds_all))),
+                "delta_p95_abs": sf(np.percentile(np.abs(ds_all), 95)),
+                "delta_frac_negative": sf(np.mean(ds_all < 0)),
+                "delta_frac_zero": sf(np.mean(ds_all == 0.0)),
                 "x_base_mean": sf(np.mean([xb[g2i[g]] for _, g in items])),
                 "sig_composite_pred": sf(np.mean(comp)), "sig_composite_prior": sf(np.mean(pcomp)),
                 "sig": sig_out,
@@ -422,9 +438,37 @@ def main() -> int:
 
     sig_avail_set = {k: set(v) for k, v in sig_avail.items()}
 
+    def expand_decoder_dirs(dirs):
+        """Accept both a list of decoder dirs and a container of them.
+
+        `--r1-dirs model/decoders` is the natural way to ask for "all official
+        decoders", but Decoder.from_dir needs the directory that directly holds
+        config.json/model.safetensors.  Expand a container into its children so
+        both spellings work.
+        """
+        out, seen = [], set()
+        for d in dirs:
+            d = os.path.normpath(d)
+            if os.path.isfile(os.path.join(d, "model.safetensors")):
+                kids = [d]
+            elif os.path.isdir(d):
+                kids = sorted(p.path for p in os.scandir(d)
+                              if p.is_dir() and os.path.isfile(os.path.join(p.path, "model.safetensors")))
+                if not kids:
+                    kids = [d]  # let the caller report it as missing
+            else:
+                kids = [d]
+            for k in kids:
+                if k not in seen:
+                    seen.add(k)
+                    out.append(k)
+        return out
+
     r1_dirs = ([d.strip() for d in args.r1_dirs.split(",")] if args.r1_dirs
                else sorted(glob.glob("model/decoders/*")))
     r2_dirs = [d.strip() for d in args.r2_dirs.split(",") if d.strip()]
+    r1_dirs = expand_decoder_dirs(r1_dirs)
+    r2_dirs = expand_decoder_dirs(r2_dirs)
 
     common = {"cohort": args.cohort, "n_samples": len(recs), "n_pos": int(y_all.sum()),
               "generated": gen, "list": list_stats, "prior": prior_meta,

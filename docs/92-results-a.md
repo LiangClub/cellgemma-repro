@@ -1,3 +1,7 @@
+
+> **口径状态：本文档当前内容基于旧口径（`regime=unconditioned`），已作废，保留作对照。**
+> 用户裁定 Stage-1 必须与论文一致（prompt 含 `Mean Global prediction:` 先验块，`regime=global`），全部列表正在按 global 重生成，A 轨将用同一套 `train_decoder.py` 参数重训 `final_a`（含 cap0/e6/e15/k562 四个敏感性）并重跑 `--track A` 评估。
+> 作废快照：`reports/decoder_a_uncond_SUPERSEDED.json`（及 `_SUPERSEDED` 后缀的 csv/diag）。新版结果写入 `reports/decoder_a.json` 后，本文档 §5–§11 会整段替换。
 # 92 A 轨 decoder 结果（cohort_pairs → 15 留出条件）
 
 > **状态（v2，2026-12-08）**：A 轨训练 + 评估完成。**n_main = 12 / 15**——15 条留出条件全部有生成列表（`missing_conditions = []`），其中 3 条因生成质量退化（列表 < 50 条）不进主统计，但仍写进 CSV/JSON 并在 §7 单列。数值唯一来源 `reports/decoder_a.json`。
