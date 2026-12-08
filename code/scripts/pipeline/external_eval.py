@@ -121,6 +121,80 @@ def safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.\-]+", "_", name)
 
 
+def agg(vals, fn=np.nanmean):
+    """Mean (or other reducer) over the non-null entries; None when nothing is left."""
+    v = [float(x) for x in vals if x is not None and np.isfinite(float(x))]
+    return sf(fn(v)) if v else None
+
+
+def cross_stats(d1, d2, topk=100, n_perm=200, seed=0):
+    """Agreement between two decoders' delta matrices (same n x G, same gene order).
+
+    ``sign_agreement_mean`` is the per-patient mean over genes both decoders call, i.e. the only
+    honest direction-agreement number (with ``sign_clamp=True`` each decoder is already forced to
+    agree with its own list, so a "decoder vs list" figure is a tautology).  The C-shuffle null
+    pairs patient i's list with patient j's prediction (derangement, no fixed points), which is the
+    zero-distribution for "any two lists of the same cohort".
+    """
+    m1, m2 = d1.mean(0), d2.mean(0)
+    union = np.where((m1 != 0.0) | (m2 != 0.0))[0]
+    rng = np.random.default_rng(seed)
+    r = pearson(m1[union], m2[union]) if union.size >= 3 else float("nan")
+    bs = []
+    for _ in range(200):
+        if union.size < 3:
+            break
+        k = rng.integers(0, union.size, union.size)
+        v = pearson(m1[union][k], m2[union][k])
+        if np.isfinite(v):
+            bs.append(v)
+    ci_r = [sf(np.percentile(bs, 2.5)), sf(np.percentile(bs, 97.5))] if len(bs) >= 20 else [None, None]
+
+    M1 = d1 != 0.0
+    M2 = d2 != 0.0
+    both = M2.astype(np.float64) @ M1.T.astype(np.float64)
+    prod = np.sign(d2).astype(np.float64) @ np.sign(d1).astype(np.float64).T
+    agree = 0.5 * (1.0 + prod / np.maximum(both, 1.0))
+    nan_ok = both.diagonal() > 0
+    vals = agree.diagonal()[nan_ok]
+    sign_mean = float(np.mean(vals)) if vals.size else float("nan")
+    ci_sign = [None, None]
+    if vals.size >= 3:
+        bs2 = [np.mean(vals[rng.integers(0, vals.size, vals.size)]) for _ in range(1000)]
+        ci_sign = [sf(np.percentile(bs2, 2.5)), sf(np.percentile(bs2, 97.5))]
+
+    n = d1.shape[0]
+    null = []
+    for _ in range(n_perm):
+        if n < 2:
+            break
+        perm = rng.permutation(n)
+        fix = np.where(perm == np.arange(n))[0]
+        for i in fix:  # derangement: never pair a patient with itself
+            j = (i + 1) % n
+            perm[i], perm[j] = perm[j], perm[i]
+        picks = [agree[i, perm[i]] for i in range(n) if both[i, perm[i]] > 0]
+        if picks:
+            null.append(float(np.mean(picks)))
+    null_mean = float(np.mean(null)) if null else float("nan")
+    null_sd = float(np.std(null)) if null else float("nan")
+    z = (sign_mean - null_mean) / null_sd if np.isfinite(null_sd) and null_sd > 0 else float("nan")
+
+    top1 = set(np.argsort(-np.abs(m1), kind="stable")[:topk].tolist())
+    top2 = set(np.argsort(-np.abs(m2), kind="stable")[:topk].tolist())
+    return {
+        "n_genes_union": int(union.size),
+        "n_genes_both": int(np.sum(M1 & M2)),
+        "pearson_delta_mean": sf(r), "pearson_delta_mean_ci95": ci_r,
+        "spearman_delta_mean": sf(spearman(m1[union], m2[union])),
+        "topk_overlap": round(len(top1 & top2) / float(topk), 4),
+        "sign_agreement_mean": sf(sign_mean), "sign_agreement_ci95": ci_sign,
+        "sign_agreement_null_mean": sf(null_mean), "sign_agreement_null_sd": sf(null_sd),
+        "sign_agreement_z": sf(z), "n_shuffle": len(null),
+        "corr_per_sample_log_total": sf(pearson(d1.mean(1), d2.mean(1))),
+    }
+
+
 # ------------------------------------------------------------------ main
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -134,6 +208,15 @@ def main() -> int:
     ap.add_argument("--r1-primary", default="k562")
     ap.add_argument("--task-index", type=int, default=7)
     ap.add_argument("--no-sign-clamp", action="store_true")
+    ap.add_argument("--xbase-modes", default="prior_add,sample",
+                    help="comma list, first entry = primary. 'sample' (x_base = external log1p profile, "
+                         "the buggy convention of eval_cohort_decoder.py v1) and/or 'prior_add' "
+                         "(x_base = clip(sample + Delta-bar, 0), the train_decoder.py --x-base prior "
+                         "definition, i.e. the paper M.1.3 residual mode; primary per lead ruling 1)")
+    ap.add_argument("--report-unclamped", action="store_true",
+                    help="extra pass with sign_clamp=False so that sign(delta) can disagree with the "
+                         "list; the only honest source for direction fidelity (lead ruling 2)")
+    ap.add_argument("--n-shuffle", type=int, default=200, help="C-shuffle null permutations")
     ap.add_argument("--min-items", type=int, default=200)
     ap.add_argument("--topk", type=int, default=100)
     ap.add_argument("--out-r1", default="reports/route1_external.json")
@@ -162,16 +245,26 @@ def main() -> int:
     sig_avail = {k: [g for g in v if g in g2i] for k, v in sigs.items()}
     print("[eval] signatures in space:", {k: f"{len(sig_idx[k])}/{len(v)}" for k, v in sigs.items()}, flush=True)
 
-    # ---- only a scaffold prior is possible on CPU; every report states it, listings/metrics
-    # ---- that do not depend on it are the real content here.  The prior is loaded in the
-    # ---- GPU-phase inference bundle (model_weights/.../scaffold_prior.npy) if present.
-    prior_path = os.path.join(os.environ.get("EXTERNAL_PRIOR_DIR", "model/weights"), "scaffold_prior.npy")
-    if os.path.exists(prior_path):
-        prior = np.load(prior_path)
-        prior_meta = {"source": prior_path, "n": int(prior.size)}
-    else:
-        prior = np.zeros(len(genes), np.float32)
-        prior_meta = {"source": None, "note": "scaffold prior unavailable on this host"}
+    # ---- mean-shift prior, same definition as the decoders' mean_delta_global.json:
+    # ---- mean over the 15 training conditions of (pert_pb - pre_pb), mapped onto the
+    # ---- external gene space.  This is the "no-information" baseline of docs/94 §3.
+    prior = np.zeros(len(genes), np.float32)
+    prior_meta = {"source": None, "note": "pairs npz unavailable"}
+    if os.path.exists(args.pairs):
+        z = np.load(args.pairs, allow_pickle=True)
+        zgenes = [str(g) for g in z["genes"]]
+        md = (np.asarray(z["pert_pb"], float) - np.asarray(z["pre_pb"], float)).mean(axis=(0, 1))
+        zg = {g: i for i, g in enumerate(zgenes)}
+        n_match = 0
+        for j, g in enumerate(genes):
+            i = zg.get(g)
+            if i is None:
+                i = zg.get(g.upper())
+            if i is not None:
+                prior[j] = md[i]
+                n_match += 1
+        prior_meta = {"source": args.pairs, "n_matched": n_match,
+                      "definition": "mean over 15 training conditions of pert_pb - pre_pb"}
 
     # ---- parse lists
     lists, gen = {}, {"dir": gen_dir, "files": 0, "missing": [], "degenerate": [], "n_items": []}
@@ -243,7 +336,7 @@ def main() -> int:
                                             ("source_len", "jaccard_mean", "n_distinct_genes",
                                              "n_genes_ge50pct")}), flush=True)
 
-    def eval_decoder(dirpath):
+    def eval_decoder(dirpath, xmode="sample", clamps=True):
         t0 = time.time()
         deco = dec_mod.Decoder.from_dir(dirpath)
         rows, D = [], []
@@ -251,12 +344,12 @@ def main() -> int:
             s = str(rec["sample"])
             items = lists[s]
             i = sample_pos[s]
-            xb = X[i]
+            xb = X[i] if xmode == "sample" else np.clip(X[i] + prior, 0, None)
             if not items:
                 rows.append({"sample": s, "missing_list": True})
                 continue
             out = deco.reconstruct(items, g2i, xb, args.task_index,
-                                   rank_scope="sign", sign_clamp=not args.no_sign_clamp)
+                                   rank_scope="sign", sign_clamp=(not args.no_sign_clamp) and clamps)
             delta = np.clip(np.nan_to_num(np.asarray(out["delta"], float)), -1e3, 1e3)
             D.append(delta)
             hit = [(sg, g) for sg, g in items if delta[g2i[g]] != 0.0]
@@ -270,7 +363,9 @@ def main() -> int:
                     if g in sig_avail_set[k]:
                         sup += sg / ranks[s][g]
                         nh += 1
-                sig_out[k] = {"mean_delta": sf(md), "support": sf(sup), "n_hit": nh, "n_genes": len(idx)}
+                lst = [delta[g2i[g]] for sg, g in hit if g in sig_avail_set[k]]
+                sig_out[k] = {"mean_delta": sf(md), "mean_delta_listed": agg(lst),
+                              "support": sf(sup), "n_hit": nh, "n_genes": len(idx)}
                 if k in IMM4:
                     comp.append(md)
             pcomp = [float(np.mean(prior[idx])) if idx else float("nan") for idx in
@@ -298,26 +393,30 @@ def main() -> int:
             per_split[sp] = {"n": int(k.sum()), "mpr": int(yy[k].sum()),
                              "auc_pred": sf(rank_auc(yy[k], cp[k])), "auc_prior": sf(rank_auc(yy[k], cq[k]))}
         summ = {
-            "decoder_dir": dirpath, "n_samples": len(ok),
+            "decoder_dir": dirpath, "n_samples": len(ok), "xbase_mode": xmode,
             "n_hits_median": sf(np.median([r["n_hits"] for r in ok])) if ok else 0,
             "n_hits_min": int(min([r["n_hits"] for r in ok])) if ok else 0,
             "n_hits_max": int(max([r["n_hits"] for r in ok])) if ok else 0,
-            "sign_agreement_mean": sf(np.nanmean([r["sign_agreement_decoder_vs_list"] for r in ok])),
-            "delta_mean_abs_mean": sf(np.nanmean([r["delta_mean_abs"] for r in ok])),
-            "delta_frac_negative_mean": sf(np.nanmean([r["delta_frac_negative"] for r in ok])),
-            "x_base_mean": sf(np.nanmean([r["x_base_mean"] for r in ok])),
-            "sig_composite_pred_mean": sf(np.nanmean(cp)) if len(cp) else None,
-            "sig_composite_prior_mean": sf(np.nanmean(cq)) if len(cq) else None,
+            "sign_agreement_mean": agg([r["sign_agreement_decoder_vs_list"] for r in ok]),
+            "sign_agreement_note": ("tautology: sign_clamp=True forces sign(delta) == sign(list item), "
+                                    "so this only shows parser/clamp wiring, not agreement") if not args.no_sign_clamp else None,
+            "delta_mean_abs_mean": agg([r["delta_mean_abs"] for r in ok]),
+            "delta_frac_negative_mean": agg([r["delta_frac_negative"] for r in ok]),
+            "x_base_mean": agg([r["x_base_mean"] for r in ok]),
+            "sig_composite_pred_mean": agg(cp) if len(cp) else None,
+            "sig_composite_prior_mean": agg(cq) if len(cq) else None,
             "auc_pred_imm4": sf(auc_p), "auc_pred_imm4_ci95": [sf(v) for v in ci_p],
             "auc_prior_imm4": sf(auc_q), "auc_prior_imm4_ci95": [sf(v) for v in ci_q],
             "n_mpr": int(yy.sum()), "per_split": per_split,
-            "sig_mean_delta": {k: sf(np.nanmean([r["sig"][k]["mean_delta"] for r in ok])) for k in sigs},
-            "sig_support_mean": {k: sf(np.nanmean([r["sig"][k]["support"] for r in ok])) for k in sigs},
-            "sig_nhit_mean": {k: sf(np.nanmean([r["sig"][k]["n_hit"] for r in ok])) for k in sigs},
+            "sig_mean_delta": {k: agg([r["sig"][k]["mean_delta"] for r in ok]) for k in sigs},
+            "sig_mean_delta_listed": {k: agg([r["sig"][k]["mean_delta_listed"] for r in ok]) for k in sigs},
+            "sig_support_mean": {k: agg([r["sig"][k]["support"] for r in ok]) for k in sigs},
+            "sig_nhit_mean": {k: agg([r["sig"][k]["n_hit"] for r in ok]) for k in sigs},
             "elapsed_s": round(time.time() - t0, 1),
         }
-        print(f"[eval] {os.path.basename(os.path.normpath(dirpath))}: hits_med={summ['n_hits_median']:.0f} "
-              f"sign_agree={summ['sign_agreement_mean']:.3f} |d|={summ['delta_mean_abs_mean']:.4f} "
+        print(f"[eval] {os.path.basename(os.path.normpath(dirpath))}[{xmode}]: "
+              f"hits_med={summ['n_hits_median']:.0f} "
+              f"|d|={summ['delta_mean_abs_mean']:.4f} "
               f"AUC_pred={auc_p:.3f} AUC_prior={auc_q:.3f} ({time.time()-t0:.0f}s)", flush=True)
         return summ, rows, (np.vstack(D) if D else np.zeros((0, len(genes)), np.float32))
 
@@ -333,37 +432,88 @@ def main() -> int:
               "signatures_available": {k: len(v) for k, v in sig_idx.items()},
               "metrics": {k: {"status": "not_computable", "reason": REASON} for k in PAIRED_METRICS}}
 
-    blocks, eval_rows, deltas, summaries = {}, {}, {}, {}
+    blocks, eval_rows, deltas = {}, {}, {}
+    xmodes = [m.strip() for m in args.xbase_modes.split(",") if m.strip()]
+    primary_mode = "prior_add" if "prior_add" in xmodes else xmodes[0]
+    common["xbase_primary"] = primary_mode
+    common["xbase_modes"] = xmodes
     for route, dirs in (("r1", r1_dirs), ("r2", r2_dirs)):
         for d in dirs:
-            name = os.path.basename(os.path.normpath(d))
+            base = os.path.basename(os.path.normpath(d))
             if not os.path.isdir(d):
-                b = blocks.setdefault(route, {})
-                b[name] = {"status": "missing", "dir": d}
+                blocks.setdefault(route, {})[base] = {"status": "missing", "dir": d}
                 continue
-            summ, rows, D = eval_decoder(d)
-            blocks.setdefault(route, {})[name] = summ
-            summaries[name] = summ
-            eval_rows[name] = rows
-            if name == args.r1_primary or route == "r2":
-                deltas[name] = D
-    # attach per-sample rows only for the primaries (keep json small)
-    for route, dirs in (("r1", r1_dirs), ("r2", r2_dirs)):
+            for xm in xmodes:
+                name = base if xm == primary_mode else f"{base}@{xm}"
+                summ, rows, D = eval_decoder(d, xm)
+                blocks.setdefault(route, {})[name] = summ
+                eval_rows[name] = rows
+                if xm == primary_mode and (base == args.r1_primary or route == "r2"):
+                    deltas[name] = D
+    primaries = {args.r1_primary} | {os.path.basename(os.path.normpath(d)) for d in r2_dirs}
+    for route in ("r1", "r2"):
         for name in list(blocks.get(route, {})):
-            if name in args_primary_set(args):
-                blocks[route][name]["per_sample"] = eval_rows.get(name, [])
+            if name in primaries and name in eval_rows:
+                blocks[route][name]["per_sample"] = eval_rows[name]
+
+    # ---- sign metrics with sign_clamp OFF: the only way sign(delta) can disagree with the
+    # ---- list, so the only honest source for a "direction fidelity" number (lead ruling 2)
+    deltas_un = {}
+    if args.report_unclamped:
+        for route, dirs in (("r1", r1_dirs), ("r2", r2_dirs)):
+            for d in dirs:
+                base = os.path.basename(os.path.normpath(d))
+                if not os.path.isdir(d) or base not in primaries:
+                    continue
+                summ, _rows, _D = eval_decoder(d, primary_mode, clamps=False)
+                name = f"{base}@unclamped"
+                keep = ("n_samples", "n_hits_median", "sign_agreement_mean", "delta_mean_abs_mean",
+                        "delta_frac_negative_mean", "x_base_mean", "elapsed_s", "xbase_mode")
+                blocks.setdefault(route, {})[name] = {k: summ[k] for k in keep}
+                if _D.size:
+                    deltas_un[base] = _D
+
+    # ---- route agreement (R1 primary vs every R2 decoder), with a C-shuffle null.
+    # ---- The sign-agreement figure is only meaningful WITHOUT sign_clamp: with clamping each
+    # ---- decoder's delta sign is forced to equal its own list, and both routes read the same
+    # ---- list, so R1-vs-R2 agreement would be 1.0 by construction (verified in the v3 smoke).
+    cross = {}
+    src, basis = (deltas_un, "unclamped") if len(deltas_un) >= 2 else (deltas, "clamped")
+    d1 = src.get(args.r1_primary)
+    if d1 is not None and d1.size:
+        for name, D in src.items():
+            if name == args.r1_primary or D.size == 0 or D.shape != d1.shape:
+                continue
+            rows1 = {str(r["sample"]): r for r in eval_rows.get(args.r1_primary, []) if "n_items" in r}
+            rows2 = {str(r["sample"]): r for r in eval_rows.get(name, []) if "n_items" in r}
+            sig_corr = {}
+            for k in sigs:
+                a, b = [], []
+                for s0 in rows1:
+                    if s0 in rows2 and rows1[s0]["sig"][k]["support"] is not None and rows2[s0]["sig"][k]["support"] is not None:
+                        a.append(rows1[s0]["sig"][k]["support"])
+                        b.append(rows2[s0]["sig"][k]["support"])
+                sig_corr[k] = {"pearson_support": sf(pearson(a, b)), "n": len(a)}
+            cross[name] = {**cross_stats(d1, D, args.topk, n_perm=args.n_shuffle, seed=7),
+                           "signature_support": sig_corr}
+            c = cross[name]
+            print(f"[eval] cross {name}: n={c['n_genes_union']} r={c['pearson_delta_mean']} "
+                  f"sign={c['sign_agreement_mean']} null={c['sign_agreement_null_mean']} "
+                  f"z={c['sign_agreement_z']} top{args.topk}={c['topk_overlap']}", flush=True)
+
     os.makedirs(os.path.dirname(args.out_r1) or ".", exist_ok=True)
-    json.dump({"route": "R1_official", **common, "decoders": blocks.get("r1", {})},
-              open(args.out_r1, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    json.dump({"route": "R2_queue_finetuned", **common, "decoders": blocks.get("r2", {})},
-              open(args.out_r2, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    payload1 = {"route": "R1_official", **common, "decoders": blocks.get("r1", {})}
+    payload2 = {"route": "R2_queue_finetuned", **common, "decoders": blocks.get("r2", {})}
+    if cross:
+        payload1["route_comparison"] = {"reference": args.r1_primary, "basis": basis, "vs": cross}
+        payload2["route_comparison"] = {"reference": args.r1_primary, "basis": basis, "vs": cross}
+    json.dump(payload1, open(args.out_r1, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(payload2, open(args.out_r2, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if args.out_cross:
+        json.dump({"cohort": args.cohort, "reference": args.r1_primary, "basis": basis, "vs": cross},
+                  open(args.out_cross, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"[eval] wrote {args.out_r1} / {args.out_r2}", flush=True)
     return 0
-
-
-def args_primary_set(args):
-    return {args.r1_primary} | {os.path.basename(os.path.normpath(d)) for d in
-                                [x.strip() for x in args.r2_dirs.split(",") if x.strip()]}
 
 
 if __name__ == "__main__":

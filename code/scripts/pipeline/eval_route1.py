@@ -108,6 +108,20 @@ def _boot_ci(vals, n_boot: int, seed: int):
     return (float(mean), float(lo), float(hi), n)
 
 
+def _lists_fingerprint(lists_meta: dict) -> str:
+    """(文件名, sha256) 排序后的整体指纹，用于核对两线是否用同一批生成列表。"""
+    pairs = sorted((name, meta)
+                   for v in lists_meta.values()
+                   for name, meta in (v.get("files") or {}).items())
+    h = hashlib.sha256()
+    for name, meta in pairs:
+        h.update(name.encode("utf-8"))
+        h.update(b":")
+        h.update(str(meta).encode("utf-8"))
+        h.update(b"\n")
+    return h.hexdigest()
+
+
 def _nanmedian(vals) -> float:
     """有限值中位数；全 NaN 时返回 NaN 且不触发 numpy 全 NaN 切片警告。"""
     v = np.asarray([x for x in vals if x is not None], dtype=np.float64)
@@ -479,6 +493,8 @@ def main() -> int:
     ap.add_argument("--max-cond", type=int, default=0)
     ap.add_argument("--only", default="", help="只跑指定变体（逗号分隔），调试用")
     ap.add_argument("--strict", action="store_true", help="条件缺列表文件时直接失败")
+    ap.add_argument("--union-sensitivity", type=int, default=1, choices=(0, 1),
+                    help="1（默认）= 额外跑 R1-u:<decoder> 并集聚合口径敏感性")
     args = ap.parse_args()
 
     t_start = datetime.now()
@@ -585,9 +601,17 @@ def main() -> int:
             mask_deg_all &= true_delta != 0
         else:
             mask_deg_all = np.zeros(G, dtype=bool)
+        union_items, _seen = [], set()
+        for _lst in lists:
+            for it in _lst:
+                if it[1] in _seen:
+                    continue
+                _seen.add(it[1])
+                union_items.append(it)
         states.append({
             "cond": cond, "pid": pid, "celltype": ctype, "ci": ci,
             "lists": lists, "sizes": sizes, "n_files": len(files),
+            "union_items": union_items, "union_size": len(union_items),
             "x_pre": x_pre, "true_delta": true_delta,
             "x_base": np.clip(x_pre + prior_global, 0.0, None),
             "gi": gi, "mask_free": mask_free,
@@ -608,9 +632,11 @@ def main() -> int:
     pools: dict[str, list] = {}
 
     def run_and_store(key: str, pred_fn, prior_vec, with_baselines: bool, meta: dict,
-                      raw_fn=None):
+                      raw_fn=None, use_union: bool = False):
         pc, pool = {}, []
         for si, st in enumerate(states):
+            if use_union:  # 并集口径：3 个采样列表去重后一次解码（= R2 的聚合方式）
+                st = {**st, "lists": [st["union_items"]], "sizes": [st["union_size"]]}
             rec = run_variant(key, pred_fn, st, args, prior_vec, ct_priors,
                               cohort_sign, G, with_baselines, si, pool, raw_fn=raw_fn)
             if rec.get("skipped"):
@@ -684,6 +710,22 @@ def main() -> int:
                            "rank_scope": args.rank_scope, "sign_clamp": True,
                            "pred": "prior + delta_hat", "with_baselines": False})
 
+    # R1-u：并集聚合口径（3 个采样列表去重后一次解码，= R2 的聚合方式）
+    # 只用于隔离「逐条解码取均值 vs 并集一次解码」这个口径差，不是主口径。
+    if args.union_sensitivity:
+        for n in DECODERS13:
+            if n not in decoders or not want(f"R1-u:{n}"):
+                continue
+            run_and_store(f"R1-u:{n}",
+                          decoder_predictor(decoders[n], gi, args.task_index,
+                                            args.rank_scope, True),
+                          prior_global, False,
+                          {"decoder": n, "aggregation": "3 样本并集列表一次解码",
+                           "rank_scope": args.rank_scope, "sign_clamp": True,
+                           "pred": "prior + delta_hat", "with_baselines": False,
+                           "note": "敏感性：与 R2 同聚合口径，用于隔离列表聚合方式的影响"},
+                          use_union=True)
+
     # R1-d：不解码（两种权重 × 两种预测口径）
     for w_key, w_zh in (("rank", "sign×1/rank"), ("unit", "sign×1")):
         key_p = f"R1-d_{w_key}_prior"
@@ -750,7 +792,8 @@ def main() -> int:
             # R1 在「R2 主统计条件子集」（R2 排除 degenerate 后的条件）上重算，
             # 只有同条件集的两个 r_listed 才可比。
             cmp_keys = ["R1-a", "R1-b", "R1-d_rank_prior"] + \
-                       ([f"R1-c:{best_c}"] if best_c else [])
+                       ([f"R1-c:{best_c}"] if best_c else []) + \
+                       ([f"R1-u:{best_c}"] if best_c else [])
             r1_subset = {}
             for k in cmp_keys:
                 if k not in variants:
@@ -805,9 +848,11 @@ def main() -> int:
                 }
             r2_cmp = {
                 "status": "READY", "path": args.r2_json,
+                "r2_created_at": (r2.get("provenance") or {}).get("created_at"),
                 "r2_script_sha256": (r2.get("provenance") or {}).get("script_sha256"),
                 "r2_decoder": ((r2.get("provenance") or {}).get("decoder") or {}).get("path"),
                 "r2_n_conditions_main": (r2agg.get("r_listed") or {}).get("n"),
+                "r2_n_files": (r2.get("provenance") or {}).get("gen_files"),
                 "r2_degenerate_conditions": degener,
                 "r2_aggregate_main": _flat(r2agg),
                 "r2_aggregate_all15": _flat(r2agg_all),
@@ -842,6 +887,9 @@ def main() -> int:
                     "rule": "p_val_adj<0.05 且 |avg_log2FC|>0.25"},
             "gen_dir": args.gen_dir,
             "gen_files_per_cond": lists_meta,
+            "lists_fingerprint_sha256": _lists_fingerprint(lists_meta),
+            "lists_fingerprint_note": "对 (文件名, sha256) 排序后拼接取 sha256；"
+                                      "任一侧（R1/R2）复算时先用它核对用的是不是同一批列表",
         },
         "masks": {
             "M1_deg_wilcoxon": "列表内 ∩ degs_holdout（主口径，= R2）",
@@ -986,12 +1034,38 @@ def main() -> int:
         if key in variants:
             print(row_of(key, variants[key]["aggregate"],
                          variants[key]["gates"]["g1_vs_mean_shift"]["verdict"]))
+    if any(k.startswith("R1-u:") for k in variants):
+        print("\n[并集口径 R1-u] 3 样本去重后一次解码（= R2 聚合方式；非主口径）:")
+        for key in ([f"R1-u:{d['decoder']}" for d in ranking[:3]]
+                    + ["R1-u:k562", "R1-u:tahoe"]):
+            if key in variants:
+                print(row_of(key, variants[key]["aggregate"],
+                             variants[key]["gates"]["g1_vs_mean_shift"]["verdict"]))
     print("\n[五基线] 各变体掩码内 r（M1）:")
     for key in ("R1-a", "R1-b", "R1-d_rank_prior", "R1-d_unit_prior"):
         if key in variants and "baselines" in variants[key]["aggregate"]:
             bl = variants[key]["aggregate"]["baselines"]
             parts = [f"{n}={bl[n]['r_m1_mean']:+.4f}" for n in BL_NAMES]
             print(f"  {key:<18} " + "  ".join(parts))
+    # ---------------- R2 并列（docs/94 §6）
+    if r2_cmp.get("status") == "READY":
+        print(f"\n[R2 并列] {r2_cmp['path']}  主统计 {r2_cmp['r2_n_conditions_main']} 条件；"
+              f"degenerate={r2_cmp['r2_degenerate_conditions']}")
+        a = r2_cmp["r2_aggregate_main"]
+        print(f"  R2 主口径 r_listed={a['r_listed']['mean']:+.4f} "
+              f"r_prior={a['r_prior']['mean']:+.4f} "
+              f"d={a['delta_r_listed_vs_prior']['mean']:+.4f} nr={a['nr']['mean']:+.3f} "
+              f"sign={a['sign_acc']['mean']:.3f} ov={a['overlap100']['mean']:.3f} "
+              f"gates={r2_cmp['r2_gates']}")
+        for k, s in r2_cmp["r1_on_r2_main_subset"].items():
+            p = r2_cmp["paired_r2_minus_r1"].get(k, {})
+            print(f"  {k:<18} 同 {s['n_conditions']} 条件 r_listed={s['r_listed']:+.4f} "
+                  f"r_prior={s['r_prior']:+.4f} d={s['delta_r_listed_vs_prior']:+.4f} "
+                  f"| R2−R1={p.get('r2_minus_r1_main')!s} CI={p.get('main_ci95')} "
+                  f"→ {p.get('verdict')}")
+    else:
+        print(f"\n[R2 并列] {r2_cmp.get('status')}：{r2_cmp.get('note') or r2_cmp.get('error')}")
+
     print(f"\n写出 {args.out}  （{os.path.getsize(args.out)} B）")
     print(f"写出 {args.csv}  （{os.path.getsize(args.csv)} B，{len(rows)} 行）")
     print(f"墙钟 {time.time() - wall0:.1f}s；排除项 {len(excluded)}")

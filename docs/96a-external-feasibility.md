@@ -152,6 +152,8 @@
 3. **prompt 差异**：外部用 `Cell name: NSCLC tumor` + "NSCLC patient; pre-treatment tumor biopsy; bulk RNA-seq; ..." 描述，内部用 `patient tissue` + 单细胞描述；药物字段两边一致（`chemotherapy + tislelizumab`，浓度 `clinical standard dose`，SMILES `None`）。这一差异是刻意的（外部就是 bulk 队列），需在结果里声明"不是同一 prompt 分布"，因此**外部结论不能反向用于否定内部条件级结论**。
 4. **标签口径**：GSE207422 主口径 MPR 9/24，字面 4/24 并列；AUC 必须两口径都报。
 5. **统计**：n=129 与 n=24，只报点估计 + bootstrap CI，**不做显著性结论**（docs/94 §6）；n=24 的 CI 宽度预计 >0.2，不能用来区分 decoder 优劣。
+6. **x_base 定义不一致（新发现，必须先定口径）**：`train_decoder.py:101-113` 在 `--x-base prior` 下用 `x_base = clip(pre + Δ̄, 0)`（Δ̄ = 训练条件 `pert_pb - pre_pb` 的均值），而 `eval_cohort_decoder.py:99` 推理时直接传 `pre[ci]`、**没有加 Δ̄**。`model/decoders_local/final_a` 的 `config.json` 是 `x_base: "prior"`，所以内部 R2 的既有数字是在"训练用 pre+Δ̄、评估用 pre"的错配下得到的。因 δ 的边界式（`decoder.py` M.9）依赖 x_base 大小，这会系统性影响幅度而非符号。外部评估对每个 decoder 跑两种口径：`sample`（= 复刻 `eval_cohort_decoder.py`，与内部数字可比）与 `prior_add`（= 复刻训练定义）；已实测两者差异很小（|δ| 0.0316 vs 0.0324，n=3 冒烟），因此主表用 `sample`、`prior_add` 作敏感性注脚。**这个不一致同时影响内部 R2 数字的解释，需 lead 决定是否统一（改动会影响 docs 里已有 R2 结论）。**
+7. **`sign_agreement` 是自证指标**：`sign_clamp=True` 强制 `sign(δ)=sign(列表项)`，因此"解码方向与列表方向一致率"恒为 1.0；它只能证明解析/钳制接线正确，不能当一致性证据。真正有信息量的是 R1↔R2 在**同一基因上的 δ 符号一致率**（冒烟：0.39–0.48）与 `support` 相关。
 
 ---
 
@@ -163,6 +165,14 @@ export PYTHONPATH=/work/code
 python code/scripts/pipeline/external_prompts.py --cohort gse343205          # 129 例 → reports/external_prompts/gse343205/
 python code/scripts/pipeline/external_prompts.py --cohort gse207422          # 24 例 → reports/external_prompts/gse207422/
 python code/scripts/pipeline/external_prompts.py --cohort gse207422-scrna    # 只出 inventory.json（不可验证，见 §5）
+
+# GPU 阶段（等 gen_b_hold/_DONE，先报备）：生成 + 双路线解码
+python code/scripts/pipeline/external_gen.py --cohort gse343205 --dry-run          # 预算核对（只读 jsonl）
+python code/scripts/pipeline/external_gen.py --cohort gse343205                    # 129 例 M=1 → reports/external_gen/gse343205/
+python code/scripts/pipeline/external_eval.py --cohort gse343205 \
+    --r1-dirs model/decoders/k562,model/decoders/tahoe \
+    --r2-dirs model/decoders_local/final_a \
+    --out-r1 reports/route1_external.json --out-r2 reports/route2_external.json
 ```
 
 产物：`prompts.jsonl`（每行：sample/split/y/prompt/prompt_sha256/prompt_len/source_genes/source_values/source_ranks 等）、`baseline.npz`（`X` float32 n×18,238 + `genes` + `samples` + `y`）、`stats.json`（覆盖率、列表统计、prompt 长度、与内部 Jaccard）、`inventory.json`（仅 scRNA）。
