@@ -1,0 +1,183 @@
+# 79 · 贴原文环境规格与迁移方案（v1，待启动）
+
+> 状态：**方案，未执行**。参数已由项目负责人定案：
+> - target library depth = **10,000**（固定）
+> - k（每簇细胞数）= **3**
+> 其余一切以论文附录为准；论文本身有 bug 的地方，只接受第三方**已复现验证**的修正，且逻辑细节不变。
+
+---
+
+## 0. 与现状的差异总表（先看这张）
+
+| # | 维度 | 论文原文 | 我们现在 | 目标 | 影响面 |
+|---|---|---|---|---|---|
+| E1 | 聚类 | 50 PC + balanced k-means（**线性求和指派**最小化欧氏距离），`M=⌊N/k⌋`，每簇恰 k 个细胞 | 贪心容量约束（近似） | 精确指派 `scipy.optimize.linear_sum_assignment` | 伪 bulk 组成 |
+| E2 | k | k∈[3,20]，按数据集校准（Table M.4） | 3 | **3（定案）** | — |
+| E3 | 聚合 | 簇内 raw counts 求和（式 M.11） | 同 | 同 | — |
+| E4 | 归一化 | 求和后归一到 target library depth，再 log1p | 6,210（本队列中位） | **10,000（定案）** | 全部下游数值 |
+| E5 | 基因空间 | 各数据集自己的基因表（k562 = 18,238；tahoe = 19,720） | 36,129（含 lncRNA/假基因） | **18,238（官方 k562 列表）** | Source/target/先验/解码/评估 |
+| E6 | 对照配对 | optimal transport | PCA 最近邻贪心 | 真 OT（`ot.emd`，余弦或欧氏代价） | 配对 δ |
+| E7 | Source | 该条件**对照伪 bulk** 表达最高 1,000 个基因，降序 | 条件级多簇均值 | **每个配对用它自己的 pre 伪 bulk** | 生成输入 |
+| E8 | 先验 | Δ̄_pert / Δ̄_cell / Δ̄_global / Δ̄_additive，`x_base=max(0,x_ctrl+Δ̄)` | Δ̄_cell（留一）、Δ̄_global | 同定义，但**只用训练折病人**估计 | 生成输入 + 评估基线 |
+| E9 | target | 双侧 Wilcoxon + BH，Wilcoxon Score ≥ 4.2；δ=mean(Post)−mean(Pre)；正负交替 | 同（曾用 0.05/0.25 自定义阈值） | **严格 4.2** | 评估掩码 |
+| E10 | 推理 | T=0.7、max_new_tokens=8192、bf16、M=10 | 2048、M=1–3 | **8192、M=10**（可先 M=3 试跑） | GPU 时间 |
+| E11 | decoder | 13 维、2,619 参数、非对称 MSE α=50、Adam 1e-3、batch 4096、1 epoch | 同（训练时改过 lr/wd/updates） | **回到论文默认**，只保留三处第三方已验证修正（见 §4） | 解码数值 |
+
+---
+
+## 1. 数据层
+
+### 1.1 基因空间（E5）
+
+来源：`weights/controls_sample.json` → `k562.genes`（18,238 个，顺序为 ENSEMBL 顺序）。已核验 tahoe 分支是 19,720。
+
+落地规则：
+
+1. 建立 `datasets/atlas-zuominglei/gene_space_18238.txt`（保存顺序），并保存 `gene_map.json`：`我们的符号 → 官方符号`；
+2. 我们 36,129 个基因里与官方列表同名的直接保留；大小写/别名差异用 HGNC 别名表做一次手工映射（预计 <200 个）；
+3. **无法映射的基因丢弃**，记录在 `qc/gene_dropped.csv`（数量、原因）；
+4. 所有下游矩阵（pseudobulk、pairs、target、先验）统一 reshape 到 18,238 列，列序固定为官方顺序。
+
+预期：36,129 → 18,238，保留约 50.5%（官方列表是全基因组蛋白编码 + 部分 lncRNA，与我们的注释差异需实测）。
+
+### 1.2 微伪 bulk（E1–E4）
+
+对每个「病人 × 细胞类型 × Group」条件：
+
+1. 取该条件的 raw counts（`LayerData(assay,"counts")`，稀疏）；
+2. 顶部 2,000 高变基因上做 50 维 PCA（`irlba`，`nv=50`，`center=TRUE`）；
+3. **平衡 k-means**：目标是把 N 个细胞分成 `M=⌊N/3⌋` 组、每组恰好 3 个。实现：
+   - 先对 PCA 坐标跑普通 k-means（`M` 个中心，`nstart=5`）；
+   - 用 `linear_sum_assignment` 在「细胞 × 中心」代价矩阵（欧氏距离）上做二次指派，保证每组恰好 3 个；
+   - 若 `N % 3 != 0`，剩余 1–2 个细胞丢弃（论文 `M=⌊N/k⌋` 同样丢尾部）；
+4. 组内 raw counts 求和（式 M.11）；
+5. 归一到 **10,000**（`counts * 1e4 / sum`），再 `log1p`；
+6. 输出：每条伪 bulk 一行，附 `pid/celltype/group/cluster_id/n_cells`。
+
+产物：`datasets/atlas-zuominglei/micro_pb_v2.rds`（list: `norm` 18,238×n_pb、`meta`、`target_depth=10000`、`k=3`）。
+
+预计：18 病人 × 88 样本，CPU 约 15–25 min。
+
+### 1.3 对照配对（E6）
+
+论文用 OT 做 control pairing。实现：
+
+- 对每个「病人 × 细胞类型」：Pre 伪 bulk 集合 `P`（n_p 条）、Post 集合 `Q`（n_q 条）；
+- 代价矩阵 `C[i,j] = 1 − cos(pre_i, post_j)`（log1p 空间）；
+- `γ = ot.emd(a, b, C)`，`a = 1/n_p`、`b = 1/n_q`；
+- 每对权重 `γ[i,j] > 0` 即为一条配对，权重作为后续加权的样本权重（评估时按权重聚合）；
+- 产物 `pairs_v2.npz`：`pre_pb/pert_pb (n,18138?)`、`pair_weight`、`pid/celltype`。
+
+预计：CPU 20–30 min（POT 需装 `pot`）。
+
+---
+
+## 2. 生成层（E7–E10）
+
+### 2.1 Source
+
+对每条配对：取 `pre_pb` 向量在 18,238 空间内降序，取前 1,000（>0），空格拼接。
+
+### 2.2 先验
+
+- `Δ̄_cell`：同细胞类型、**训练折病人**的 (Post−Pre) 伪 bulk 级均值（留出病人不参与）；
+- `Δ̄_global`：训练折全部配对的均值；
+- `x_base = max(0, pre + Δ̄)`；
+- prompt 用 `regime="cellline"`（`Mean Cell Line prediction:`），与 Table M.3 的 Norman 示例一致；
+- 只在实验需要时用 `regime="global"` 做对照。
+
+### 2.3 生成
+
+- T=0.7、seed=0、`max_new_tokens=8192`、bf16、`batch` 视显存（先 2，观察 8192 是否 OOM）；
+- 先做 **15 个留出条件 × M=1** 的协议校验（确认列表长度、自终止率、解析率），再上 M=10；
+- 产物：`projects/zuominglei/runs/gen_v2/<pid>__<ct>__<pair>_s<k>.txt`。
+
+预计（单卡 3090）：8192 token 时约 90–120 s/条 → 15 条件×1 = 25–30 min；M=10 = 4–5 h。
+
+### 2.4 target（E9）
+
+- δ = mean(Post 伪 bulk) − mean(Pre 伪 bulk)（按 OT 权重加权）；
+- 逐基因双侧 Wilcoxon（Pre vs Post 的**伪 bulk 样本**，不是单细胞），BH 校正；
+- 保留 `Wilcoxon Score ≥ 4.2`；
+- 排序按 |δ|，正负交替拼 `+GENE -GENE …`；
+- 产物 `target_v2.json`（每条件：基因、符号、score）。
+
+---
+
+## 3. 解码与评估
+
+### 3.1 decoder 训练（论文默认 + 三处修正）
+
+- 训练数据：本队列 18,238 空间、OT 加权配对、target 来自 §2.4；
+- 超参：`lr=1e-3、batch=4096、epochs=1、α=50、Adam`（与论文一致）；
+- 允许修正（见 §4），默认开启 1 和 2，3 作为开关默认关闭；
+- **评估切分**：病人级 5 折（不是随机），留出折只做评估。
+
+### 3.2 评估
+
+- Pearson Δ 在 DEG 掩码（Wilcoxon ≥4.2）上算，条件级均值；
+- 基线：mean-shift（Δ̄_global）、meanrev、`drug-blind` 频率基线；
+- NR：`(r − r_baseline)/(r_upper − r_baseline)`，upper 用 split-half + Spearman-Brown；
+- 报表必须并排「listed-only / 全基因」，并给 bootstrap CI 与置换 p。
+
+---
+
+## 4. 允许的第三方已验证修正（逻辑不变，默认值见括号）
+
+| # | 问题 | 证据 | 修正 | 默认 |
+|---|---|---|---|---|
+| F1 | `mlp.0` 与 `bn0` 是同一个 BN，被前向过了两次 | 我们实测（`num_batches_tracked` 相同、五张量逐元素相同） | 前向只过一次 | **开** |
+| F2 | 13/13 数据集 decoder 在列表尾部出现符号翻转 | `subho004/cellgemma-teardown`、`antoine-olivier/ai-safety-cellgemma-xray` | 符号钳制 / PAVA 单调化 | **开（sign_clamp）**，PAVA 作对照 |
+| F3 | `N_up/N_down` 应传训练期统计（`bn0.running_mean[2:4]` = 454.1/428.7），而非列表长度 | `S4 chemistry-bench`（r_res 0.2451→0.3317） | `count_mode="train"` | **关**（对我们无差异，留作对照） |
+
+**不接受的修正**：改 loss、改超参、改特征定义、加新输入（这些属于改论文，不属于修 bug）。
+
+---
+
+## 5. 执行计划（待启动）
+
+| 步骤 | 内容 | 产物 | 预计 |
+|---|---|---|---|
+| P0 | 生成 18,238 基因空间 + 映射，丢弃清单 | `gene_space_18238.txt`、`gene_dropped.csv` | 10 min |
+| P1 | 重算微伪 bulk（k=3、depth=10,000、精确指派） | `micro_pb_v2.rds` | 20 min |
+| P2 | OT 配对 | `pairs_v2.npz` | 30 min |
+| P3 | target（Wilcoxon ≥4.2） | `target_v2.json` | 10 min |
+| P4 | 协议校验：15 留出条件 × M=1 生成 | `gen_v2/…_s0.txt` | 30 min GPU |
+| P5 | decoder 训练（论文默认 + F1/F2） | `decoders_local/zuominglei/v2_paper` | 5 min |
+| P6 | 评估：r / NR / sign / 检索 | `qc/v2_paper_eval.json`、图表 | 10 min |
+| P7 | 与旧口径对照 + 文档 | `docs/80-paper-faithful-results.md` | 20 min |
+| P8 | （可选）M=10 正式跑 | 4–5 h GPU |
+
+总 GPU 预算：P4 ~0.5 h、P8 ~4.5 h；其余 CPU。
+
+---
+
+## 6. 验收标准
+
+1. **口径自检**（硬性）：每条伪 bulk `sum(expm1(x)) ≈ 10,000`；Source 长度 = 1,000 且全部 ∈ 18,238；target 正负交替、score ≥4.2；OT 配对权重和 = 1。
+2. **可比性**：在 15 个留出条件上，新口径 vs 旧口径的 r 用同一掩码、同一基线算，差异给 bootstrap CI。
+3. **判定**：
+   - 若新口径 r_model 显著高于旧口径且仍低于 mean-shift → 说明「贴原文没有改变结论」，写清楚；
+   - 若新口径接近或超过 mean-shift → 进入 M=10 正式跑；
+   - 若新口径更差 → 逐项回退（先回退 OT，再回退逐配对 Source），定位是哪一步引入损失。
+
+---
+
+## 7. 风险与回滚
+
+| 风险 | 处置 |
+|---|---|
+| 18,238 映射丢基因过多（>55% 丢失） | 记录丢失列表；若 >55%，改用「单 token 基因集 18,757」并在文档标注 |
+| OT 在 n_p≠n_q 时退化为均匀分配 | 同时保留最近邻配对做对照，报两种配对的相关性 |
+| 8,192 token 在 3090 上 OOM | 降到 4,096 + 分段生成；不可用 2,048（会截断到 ~500 基因） |
+| 微伪 bulk 每簇 3 个细胞导致亚群条件不足 | 亚群仅评估「伪 bulk 数 ≥ 5」的条件，其余标注 |
+
+回滚：全部新产物带 `_v2` 后缀，旧文件不动；文档明确「旧口径结果不可与新口径混引」。
+
+---
+
+## 8. 待确认的 3 个小决策（不阻塞，默认值已选）
+
+1. OT 的代价：余弦（默认）还是欧氏；
+2. 8,192 是否需要先试 4,096（默认先 8,192，OOM 再降）；
+3. 是否同时跑 M=3（GPU 约 1.5 h）以先看方差（默认先 M=1 校验，再决定）。
