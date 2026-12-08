@@ -152,3 +152,15 @@
 - 对 565 对微伪 bulk 留出样本做 δ̂ 缩放 α∈{1,2,4,8,16}：条件级 r 仍为负（−0.36 → −0.27），先验 0.17。
 - 原因是微伪 bulk 的配对级 delta 噪声主导（单对只有 3 细胞/簇，delta std 远大于生物信号）；此前 0.085 是条件级均值口径，两者不可比。
 - 结论：**缩放不是杠杆**，保持 α=1；后续提升只能来自覆盖/列表质量。
+
+### 09:10 用户拍板 B+C，开工
+- C：按 brain 配方重建 SFT 集（2,446 条：Source=Pre top-700、reply=δ 列表 cap150/侧、留出 P12/P13/P16）→ `zuominglei_sft_v3.jsonl`；train_lora（r16/α32 q,o、lr1e-4、96 步 × 累积16、max_seq 4096）。首跑因容器缺 `peft` 退出，`pip install peft` 后重启，GPU 100%/22.9 GiB 训练中。
+- B：派子智能体 `productizer` 做 `code/scripts/product/{rank_report.py,efficacy_report.py}` + `docs/63-product-package.md`（排序+覆盖度+不确定性、疗效概率+CI+驱动特征）。
+
+## 2026-12-08 10:04 · v2 主线启动：冻结 CellGemma + 5 折患者级 CV
+
+- 新建 `code/scripts/pipeline/v2_decoder_cv.py`：pair 级训练（1,000 updates、batch 256、非对称 MSE α=50），5 折患者级 CV，同时报 r_model / r_prior_loo / A/B AUC。
+- 数据：`micro_pairs.npz`（3,011 对）+ `gen_micro`（2,891 条列表，M=3 的 s0）。
+- 已在容器 `cellgemma` 后台启动（`/tmp/v2cv.log`），CPU 训练，不占他人 GPU。
+- 同步完成：`wiener_eval.py`（cellgemma-plus 的 Wiener 收缩）跑完 15 留出条件，**全部为负**（最好 +0.0004）→ 机制不适用我们（列表不截断）。
+- 结论待 v2 出数：若 A/B AUC ≈ 0.5 且 r_model < r_prior，则「冻结模型 + 自训 decoder」在本队列无解，主线转「排序+不确定性」产品化。

@@ -213,6 +213,7 @@ class Decoder:
         x_base: np.ndarray,
         task_index: int,
         rank_scope: str = "sign",
+        count_mode: str = "list",
         clamp_negative_baseline: bool = True,
         sign_clamp: bool = False,
     ) -> dict:
@@ -252,8 +253,16 @@ class Decoder:
         # 计数与排名（基于覆盖后的集合，保持生成顺序）
         ordered = [g for g in dict.fromkeys(g for _, g in items) if g in pos]
         signs = np.array([sign_of[g] for g in ordered], dtype=np.float32)
-        n_up = float((signs > 0).sum())
-        n_down = float((signs < 0).sum())
+        if count_mode == "train":
+            # 论文/S4：解码器训练时用的是条件级计数（BN 统计），不是列表长度
+            bn = next((g for kind, g in self._layers if kind == "bn"), None)
+            if bn is None or "running_mean" not in bn:
+                raise ValueError("count_mode='train' 需要 BN running_mean")
+            rm = np.asarray(bn["running_mean"])
+            n_up, n_down = float(rm[2]), float(rm[3])
+        else:
+            n_up = float((signs > 0).sum())
+            n_down = float((signs < 0).sum())
         if rank_scope == "sign":
             ranks = np.zeros(len(ordered), dtype=np.float32)
             for s in (1.0, -1.0):

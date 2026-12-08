@@ -239,6 +239,7 @@ def main() -> int:
     ap.add_argument("--batch", type=int, default=4096)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--alpha", type=float, default=50.0, help="weight on over-shoot (paper: 50)")
+    ap.add_argument("--count-const", type=str, default="", help="e.g. 454,429: use constant N_up/N_down (paper/S4: condition-level counts)")
     ap.add_argument("--min-delta", type=float, default=0.0,
                     help="only train on genes with |true delta| >= this (brain uses ~0.05)")
     ap.add_argument("--cap", type=int, default=0,
