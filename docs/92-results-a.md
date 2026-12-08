@@ -107,7 +107,8 @@ python code/scripts/pipeline/diag_decoder_rank.py \
 | `P16__Stromal` | 4096,4096,4096 | 2934,3058,2936 | 3360 | 0.171 | 2936 | 137 | 否 | 否 |
 | `P16__Tcell` | 12,43,109 | 12,43,109 | 0 | 0.087 | 43 | 154 | 是 | 是 |
 
-- 原始列表普遍顶到 8 192 token 的生成上限（中位 4096 条/文件），**尾部进入重复循环**；去重把中位长度压到 2936 条，平均每条文件移除 815 条重复。
+- 原始列表绝大多数停在 **≈4096 个基因处 EOS**（prompt 里写死的 4096 上限，`list_cap_genes`），并非 8192 token 上限；中位 4096 条/文件，**尾部进入重复循环**；去重把中位长度压到 2936 条，平均每条文件移除 815 条重复。
+- 生成 regime 为 `unconditioned`（`gen_pairs_bulk.py` 内硬编码，无 CLI 开关，A/B 两轨同脚本故一致）；采样 `T=0.7, do_sample=True`，每条件 3 个样本。
 - 三个 T 细胞条件（P12/P13/P16__Tcell）列表 < 50 条，判 `degenerate`，不进主统计：`P12__Tcell`、`P13__Tcell`、`P16__Tcell`。它们仍完整写进 CSV/JSON（`n_main_statistics` 之外单列）。
 - 采样间一致率 `sample_agreement` 全队列中位 0.111，即同一条件三次采样的基因集合重叠很低——生成只在“通路层面”稳定，不在“基因身份”上稳定。
 - `missing_conditions = []`：15 条留出条件全部有列表，无缺失。

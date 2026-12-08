@@ -318,3 +318,42 @@ L1 的推理路径（无标签病人）：治疗前伪 bulk → L0 复合分概�
 3. **R1（官方 decoder）与 R2 的比较用完整列表**，在 A 轨做——不把 B 轨的截断引入路线对比。
 
 **报告写法**：B 轨所有指标标注 `head_1536=True`；跨轨表并列 `A(head)` 与 `B(head)`，不并列 `A(full)` 与 `B(head)`。
+
+---
+
+## 12. Stage-1 提示词与论文对齐（2026-12-08，D2 关闭）
+
+### 12.1 结论：此前**不一致**，现已改
+此前 `code/scripts/gen_pairs_bulk.py` 硬编码 `regime="unconditioned"`（无先验块），而论文/模型卡默认是 **`global`**（含 `Mean Global prediction:`），Table M.3 的示例用 `cellline`。这是实质偏离，已修。
+
+### 12.2 现在的生成口径（A/B 轨统一）
+```
+Using the details below, predict the gene expression changes in the single-cell sample, as represented by the cell sentence in 'Source:', following treatment with the specified perturbation. You are given the dataset-wide average prediction in 'Mean Global prediction:' and you need to predict the residual from that mean to the true final expression.
+
+Drug name: chemotherapy + tislelizumab
+Concentration: clinical standard dose
+Drug description: Platinum-based chemotherapy combined with tislelizumab (anti-PD-1).
+Cell name: patient tissue
+Cell line description: Patient-derived tumor tissue; pre-treatment single-cell RNA-seq; standard clinical dose of chemotherapy plus tislelizumab.
+
+Source: <该条件 Pre 伪 bulk 表达最高的 1,000 个基因，空格分隔>
+
+Mean Global prediction: <x_base = clip(x_pre + Δ̄_global, 0) 的 top-1,000，空格分隔>
+
+Target:
+```
+- 先验 `Δ̄_global` = **训练条件**（排除 P12/P13/P16）的 mean(Post − Pre)，`mean |d| = 0.0115`（A 轨 67 条件）。
+- 生成参数：`T=0.7, seed=0, max_new_tokens=8192, batch=4, k_source=1000`；每条件 M=3（留出）/M=1（训练）。
+- 代码：`gen_pairs_bulk.py --regime global --prior-npz … --prior-exclude-patients P12,P13,P16`；`prompt.py` 空 SMILES 不再输出该行。
+
+### 12.3 仍存在的数据缺口（不可凭空补，已声明）
+| 项 | 论文要求 | 我们 | 处置 |
+|---|---|---|---|
+| Drug SMILES | 化学结构 | 无（化疗方案 + 单抗，非单一 SMILES） | 省略该行 |
+| Concentration | **必须带单位** | 只有「临床标准剂量」 | 原样写入并声明 D3 |
+| Cell name | 细胞系名（K562 等） | 患者来源组织 | 写 `patient tissue` + 描述 |
+| 先验 | 数据集专属 Δ̄ | 训练条件 Δ̄_global | 已按论文公式算 |
+
+### 12.4 与评测的关系
+- 列表语义变了：现在是**相对 Δ̄_global 的残差方向**，因此 `R1`（零样本 decoder）与 `C-meanrev` 对照必须在同一条清单上重跑；旧的 A 轨数字作废。
+- 双轨（大群 A / 亚群 B）都按本节口径重生成，零样本 R1 也两轨都做。
