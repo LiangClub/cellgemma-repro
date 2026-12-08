@@ -20,10 +20,17 @@
 | 单元 | 微伪 bulk（micro-pseudobulk） | 论文 M.2.2：簇内 raw counts 求和 |
 | 簇大小 k | **3** | Norman 同款；少于 3 个细胞的簇丢弃（`min-cells 20` 过滤条件） |
 | 建簇方法 | 条件内 50 维 PCA → balanced k-means | 每簇恰好 k 个细胞；`M=⌊N/k⌋` 簇 |
-| 归一化 | 簇内 counts 求和 → 定深 → log1p | **定深 = 10,000**（用户定案，替代论文按数据集的中位值） |
+| 归一化 | 簇内 counts 求和 → 定深 S → log1p | **S = 该数据集「聚合伪 bulk 库大小的中位数」**（论文 M.2.2 原文：`target library size S (dataset-specific median library size, Table M.4)`）。我们 T0 时实测三个候选值：per-cell 中位 6,210 × 3 ≈ 18,630、聚合伪 bulk 中位（实测）、10,000；主实验用实测中位，其余作敏感性。 |
 | 每病人每细胞类型簇数 | 最多 40 | 论文每条件最多 40 个微伪 bulk |
 
 > 注意：不是单细胞。单细胞推理机制上可行（65 s/细胞），但论文的推理与评估都在微伪 bulk / 条件级。
+
+**定深 S 的口径（论文原文）**：M.2.2 写的是「Aggregated pseudobulk expression vectors are normalized … to a target library size `S` (dataset-specific median library size, Table M.4)」。字面是「该数据集的中位库大小」，但没写是**单细胞**还是**聚合后伪 bulk**。工程上按「被归一化的对象」取聚合后中位更自洽（聚合向量归一化到聚合中位），因此：
+
+- 主口径：`S = median(sum of counts per 3-cell pseudobulk)`（T0 实测）；
+- 敏感性：`S = 3 × median(per-cell counts)` 与 `S = 10,000`；
+- 报告里必须写明用了哪个 S，并给另两个 S 下 top-1000 的重叠率。
+
 
 ### 1.2 基因空间
 
