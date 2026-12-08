@@ -189,3 +189,8 @@
 - 纠正：极性 flip 在自由斜率下被代数吸收（`pred = a + |cov|/var·x`），`--polarity positive` 与默认两跑逐位相同 → **原「极性标定后 +0.208」只是 |r| 的事后取号**，方向不可解释。
 - M=2 探针（`deploy_eval_celltype37_full/gen_test`，24 条件 ×2 seeds，另一套 prompt）：Δr 中位 ≈ +0.01、正负混合（chemo +0.079、antigen +0.386、prolif −0.135、cytolytic −0.110）→ 现有唯一多采样证据看不到「平均抬 r ≥0.05」。
 - 产物：`projects/zuominglei/qc/program_eval_m3.json`、`_pos.json`、`_probe.json`；文档 `docs/76-program-level-m3-crossfit.md`。若要回答 M=3 必须补采样（79×3≈237 条）。
+
+## 2026-12-08 12:05 — L2 降级（据 docs/76 交叉拟合结果）
+- m3-crossfit 交付 docs/76：病人级 5 折交叉拟合后程序层无显著信号，最强 chemo 0.152（p=0.15）；t_cell_inflamed +0.208 → −0.084（p=0.42），原 +0.208 是 |r| 的事后取号；M=3 语料实际只有 s0，无法做 M 平均。
+- 动作：docs/75 把 L2 从「谨慎可用」改为「探索性、不进对外报告」；§4 表把「M=3」改为需重跑（3 h GPU），§6 风险同步改写。
+- 当前可交付：L1（候选列表，G-I Δ+0.1375）+ 疗效模块（基线签名 AUC 0.827）；L2 待重生成 M=3 后复核。
