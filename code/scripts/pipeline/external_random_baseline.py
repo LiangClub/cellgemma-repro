@@ -243,6 +243,7 @@ def main() -> int:
         space = np.arange(len(genes))
         for src in ("null_gene", "shuffle_ord", "shuffle_sgn"):
             auc_all, auc_listed, covs = [], [], []
+            acc_all, acc_listed = [], []
             for rep in range(args.n_rep):
                 sc = []
                 for i in range(len(recs)):
@@ -266,8 +267,10 @@ def main() -> int:
                 covs.append(float(np.mean([s["cov_listed"] for s in sc])))
                 sc_all = np.array([s["all"] for s in sc], float)
                 sc_listed = np.array([s["listed"] for s in sc], float)
+                acc_all.append(sc_all)
+                acc_listed.append(sc_listed)
             owners = {"null_gene": "null_gene", "shuffle_ord": "shuffle_ord", "shuffle_sgn": "shuffle_sgn"}
-            scores[f"{name}/{owners[src]}"] = np.vstack([sc_all, sc_listed])
+            scores[f"{name}/{owners[src]}"] = np.stack([np.stack(acc_all), np.stack(acc_listed)])
             a = np.array([v for v in auc_all if not np.isnan(v)], float)
             al = np.array([v for v in auc_listed if not np.isnan(v)], float)
             rows[src] = {

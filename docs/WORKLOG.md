@@ -217,3 +217,9 @@
 - 下一步若要回到这个假设：最小可行设计 3 seed × 3 臂 × 15 条件 = 135 条（约 2.5 h GPU），并改为"条件内多 seed 平均后再做配对"，同时给支持度加"程序内正负成员数"与置信区间，而不是单点求和。
 
 - 2026-12-08 14:5x | 方案定稿：A 轨(大群 81/15) + B 轨(亚群 333/55) 双轨；C2 分层评估；L1 疗效暂缓（两种权重来源都要，概率+分层都要） | docs/90 §8–§10、docs/91 runbook；T1 已生成 cohort_hold15.npz(15 条件) | 子智能体 gen-runner / decoder-eval 已启动
+
+## 2026-12-08 18:45 — floor=1000 生效后的首批 QC
+
+- A_train 12/67，**avg 3,052 行、full 7、mid 5、short 0**（对照 floor500 的 25% short）。
+- 结论：把地板从 500 → 1,000 token 是对的决定；A/B 四段全部 floor=1000、regime=global。
+- 3 处口径偏离已记录：D2（regime 由 unconditioned 改 global）、D7（min_new_tokens）、D8（cap150 训练侧保留、属工程默认，论文无规定）。

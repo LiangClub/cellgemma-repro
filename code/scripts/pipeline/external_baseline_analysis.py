@@ -146,9 +146,15 @@ def main() -> int:
             key = f"{name}/{src}"
             if key not in z.files:
                 continue
-            arr = np.asarray(z[key], float)                   # 2 x n_rep x n
-            aucs_raw = [rank_auc(y, a) for a in arr[0]]
-            aucs_res = [rank_auc(y, ols_resid(a, base)) for a in arr[0]]
+            arr = np.asarray(z[key], float)                   # (2, n_rep, n) or (2*n_rep, n)
+            if arr.ndim == 3:
+                reps = arr[0]
+            elif arr.ndim == 2 and arr.shape[0] > 2 and arr.shape[0] % 2 == 0:
+                reps = arr.reshape(2, arr.shape[0] // 2, arr.shape[1])[0]
+            else:
+                reps = arr
+            aucs_raw = [rank_auc(y, a) for a in reps]
+            aucs_res = [rank_auc(y, ols_resid(a, base)) for a in reps]
             r[src] = {
                 "auc_raw_mean": float(np.nanmean(aucs_raw)),
                 "auc_raw_p2_5": float(np.nanpercentile(aucs_raw, 2.5)),

@@ -1,6 +1,6 @@
 # 96 · 外部队列验证结果（NSCLC：GSE343205 / GSE207422）
 
-> 状态：**CPU 部分已完成**（盘点、可行性、prompt 构造、三条基线 + 先验零信息基线）；**GPU 部分待跑**（外部排在 B 轨之后，`runs/final/gen_b_hold/_DONE` 出现 + `nvidia-smi` 归零 → 报备 lead 后启动）。
+> 状态：**CPU 部分已全部完成**（盘点、可行性、prompt 构造、三条基线 + 先验零信息基线 + 随机列表零分布与残差化）；**GPU 端到端未执行**（外部队列生成从未启动，`reports/external_gen/` 只有 3 个合成冒烟文件）。判定与最终数字以 [96b](96b-external-results.md) 为准；本文保留数据表与早期骨架。
 > **判定与最终结果以 [96b](96b-external-results.md) 为准**（预登记判定表写于生成之前）；本文件保留数据表、指标口径与基线明细。
 > 规格：`docs/94-two-route-eval.md`；可行性：`docs/96a-external-feasibility.md`（本文件的每一个"不可算"都能在 96a §3/§5 找到证据链）。
 > 双路线：**R1** = 零样本官方 decoder（`model/decoders/*`，13 个中选优，主用 `k562`/`tahoe`）；**R2** = 队列微调 decoder（`model/decoders_local/final_a`）。
@@ -67,7 +67,7 @@
 |---|---|---|
 | **B-clinical** | 治疗前临床变量 → MPR 的 L2 logistic，分层 5 折 CV AUC（不碰表达矩阵） | **已算**：GSE343205 **0.620**（sd 0.103，16 特征）；GSE207422 **0.733**（sd 0.303，n=24 不稳定） |
 | **B-signature（先验零信息）** | 先验位移的 9 签名/复合 AUC（不经过 decoder） | **已算**：GSE343205 复合 **0.702 [0.576, 0.810]**；GSE207422 **0.830 [0.644, 0.971]**（strict 0.900） |
-| **B-random-list** | 随机 1000 基因列表走同一 decoder，取 200 次均值与 95% 区间 | 待跑（需 GPU，可与主实验同批） |
+| **B-random-list** | 随机/打乱 1000 基因列表走同一 decoder，200 次取均值与 95% 区间（**纯 CPU**） | **已算**：GSE343205 real 0.457/0.621/0.486、`null_gene` 0.502/0.494/0.477；GSE207422 real 0.837/0.844/0.800、`shuffle_ord` 0.758/0.689/0.808（k562/tahoe/final_a）。明细与残差化见 [96b](96b-external-results.md) §4.2 |
 | 先验 mean-shift（内部对照） | `Δ̄` 直接当预测 | 已算（= B-signature 的 0.702 / 0.830） |
 
 B-clinical 明细（`reports/clinical_baseline_external.json`）：

@@ -1,39 +1,42 @@
-# 96b 外部队列验证：预登记判定与结果
+# 96b 外部队列验证：预登记、CPU 侧结果与判定
 
-**状态**：骨架 + 预登记（2026-12-08 17:10 写定，**在任何外部 GPU 生成之前**）。
-**结果数字全部为 `TBD`，跑完后按 §5 表格逐格填，不得改 §2 的判定规则。**
-数据/指标可行性见 [96a](96a-external-feasibility.md)；早期骨架的数据表与指标表保留在 [96](96-external-results.md)，本文为实现与判定口径的唯一出口。
+**版本**：v2（2026-12-08 17:55 北京）。v1（17:10）只有骨架与预登记；v2 填入 CPU 侧全部结果，并把「GPU 生成未执行」写成显式状态。
+数据/指标可行性见 [96a](96a-external-feasibility.md)；早期数据表与指标表见 [96](96-external-results.md)。本文是判定口径的唯一出口。
+
+> **数据完整性声明**：本文所有数字均可在 `reports/` 下找到对应的落盘文件（逐条标注 §7）。外部队列**没有**任何 GPU 生成产物：`reports/external_gen/` 只有 2026-12-08 07:46 造的 3 个**合成冒烟**文件（`_smoke_gse343205/`），既没有 `gse207422/` 也没有 `gse343205/` 的真实生成目录。因此 R1/R2 的**端到端**外部评估尚未执行（§5、§6.3），任何"外部 R1/R2 已跑出 AUC"的说法都不成立。
 
 ---
 
-## 0. 结论（待填）
+## 0. 结论
 
-| 队列 | n / MPR | R1 列表驱动增量 | R2 列表驱动增量 | 判定 |
+| 队列 | n / MPR | R1 / R2 端到端（模型生成列表 → 解码） | 解码层代理检验（真实 top-1000 列表 → 解码） | 判定 |
 |---|---|---|---|---|
-| GSE207422（bulk，治疗前） | 24 / 9（strict 4） | TBD | TBD | TBD |
-| GSE343205（TPM，治疗前） | 129 / 20 | TBD | TBD | TBD |
+| GSE207422（bulk，治疗前） | 24 / 9（strict 4） | **未执行**（GPU 未分配） | pred 0.800 / 0.837 / 0.844 ≈ 基线 0.830（Δ CI 含 0）；残差化 0.504 / 0.393 / 0.422，随机列表残差化零分布 0.54 ± 0.15 → **与随机无异** | **无可证增量** |
+| GSE343205（TPM，治疗前） | 129 / 20 | **未执行**（GPU 未分配） | pred 0.486 / 0.457 / 0.621 < 基线 0.702（Δ = −0.219 / −0.246 / −0.082，CI 全部不含 0）；残差化 0.385 / 0.250 / 0.314，随机列表残差化零分布 0.53–0.57 → **显著劣于随机列表** | **无可证增量（负结果）** |
 | GSE207422（scRNA） | 15 样本 / 2 例带标签 / **0 例 MPR** | 不跑 | 不跑 | **不可验证** |
 
-一句话（跑完后重写）：TBD。
+**一句话**：在 CPU 侧能做的全部检验里，把「病人基线表达 + 4 签名位移」去掉免疫热基线之后，**真实 top-1000 列表驱动的解码位移不比随机列表更好**（GSE343205 上显著更差）；先验零信息基线（0.702 / 0.830）已经吃掉了几乎全部可分性。外部端到端（含 Stage-1 生成列表）仍未测，需要 §10 的 5 条命令。
 
 ---
 
 ## 1. 边界：外部能问什么、不能问什么
 
-- 外部两个队列**都没有"同一病人的治疗后配对表达"**，所以 docs/94 §3 的五个配对指标（`r_listed` / `r_all` / `sign_acc` / `overlap100` / `NR`）在外部**一律 `not_computable`**，JSON 里逐项带 `reason` 字符串（见 96a §3、96 §2）。
-- 外层能问的只有一个问题：**"由病人基线表达 + 列表驱动的解码位移，能否区分 MPR / non-MPR"**——这是一个 4-签名免疫位移的**关联**问题（L0 性质），不是"预测疗效"。
+- 外部两个队列**都没有"同一病人的治疗后配对表达"**，所以 docs/94 §3 的五个配对指标（`r_listed` / `r_all` / `sign_acc` / `overlap100` / `NR`）在外部**一律 `not_computable`**，JSON 里逐项带 `reason` 字符串（96a §3、96 §2）。
+- 外层能问的只有：**"由病人基线表达 + 列表驱动的解码位移，能否区分 MPR / non-MPR"** —— 4-签名免疫位移的**关联**问题（L0 性质），不是"预测疗效"。
 - 因此本文的判定**不允许**写成"外部队列验证了疗效预测能力"；只能说"在 XX 基线上没有/有可证增量"。
+- 另一条边界（§8.1）：CPU 侧代理检验使用的列表是**病人自己的 top-1000 表达**（由数据得到，不是模型生成）。它检验的是**解码层**把列表映射成位移的能力，**不是** Stage-1 生成器的能力；后者只有 GPU 端到端才能测。
+- 生成列表的**可解码率**必须与结果同报：tokenizer 词表（282,240）里有 `B2M`/`HLA-A` 这类单 token，但 18,238 数据集基因表里没有 → 这类条目只能计数、不能解码（§8.7）。`n_hits` = 列表里成功映射到基因空间的条目数，端到端结果必须报 `n_hits` 中位数与 `n_unknown` 比例。
 
 ---
 
-## 2. 预登记（写于生成前，跑完后不得修改）
+## 2. 预登记（写于任何外部 GPU 生成之前，跑完后不得修改）
 
 ### 2.1 假设
 
 | 编号 | 假设 | 预期方向 |
 |---|---|---|
 | H1 | 列表驱动的免疫签名位移优于**先验零信息基线**（prior mean-shift，GSE343205 0.702 / GSE207422 0.830） | 若成立 → 列表携带外部可用的疗效信息 |
-| H2 | 优于**随机/打乱列表零分布**（200 次 `null_gene`、`shuffle_ord`、`shuffle_sgn`，main baseline 已跑，见 96 §4） | 同上 |
+| H2 | 优于**随机/打乱列表零分布**（200 次 `null_gene`、`shuffle_ord`、`shuffle_sgn`） | 同上 |
 | H3 | 优于**临床协变量基线**（GSE343205 CV AUC 0.620；GSE207422 0.733 但 sd 0.303） | 同 H1 |
 | H4 | R1（官方 13 臂）与 R2（`model/decoders_local/final_a`）在同一列表、同一 `x_base` 下的 δ **符号一致率**显著高于 derangement 零分布 | 检验两路线是否在外部一致 |
 
@@ -64,100 +67,181 @@
 
 ## 3. 数据与口径
 
-（数字与理由见 96a §1–§3；此处只列口径，便于复现）
-
 | 项 | GSE343205 | GSE207422（bulk） |
 |---|---|---|
 | n / MPR | 129 / 20（Training68 15 + Validation61 5） | 24 / 9（字面 MPR 4 + `MPR (pCR)` 5；strict 4 仅敏感性） |
-| 矩阵 | TPM，117→18,684 行 | log2(TPM+1)，58,387 行（先 `2^x−1`） |
+| 矩阵 | TPM，18,684 行 | log2(TPM+1)，58,387 行（先 `2^x−1`） |
 | 基因空间命中 | 16,428 / 18,238 = 90.08% | 16,969 / 18,238 = 93.04% |
 | Stage-1 prompt | `regime=global`、Δ̄=67 训练条件、`NSCLC tumor` | 同 |
 | `prompt_len` | 13,055 字符 | 13,011 字符 |
+| 签名在 top-1000 内的覆盖 | `cov_listed` 2.59 / 1.96 / 3.30（k562/tahoe/final_a，共 35 基因） | 3.08 / 1.96 / 4.71 |
 
 ---
 
 ## 4. 基线（CPU 已完成，数字确定）
 
+### 4.1 三条基线
+
 | 基线 | GSE343205（n=129, pos=20） | GSE207422（n=24, pos=9） |
 |---|---|---|
-| **B-clinical**（CV AUC，5 折分层） | **0.620** sd 0.103（histology/regimen/sex/age/smoking；TNI 不出现在此，属转录组） | **0.733** sd 0.303（n_pos=9 不稳定，只作描述） |
-| **B-signature**（先验 mean-shift，4 签名复合） | **0.702** [0.576, 0.810]（Training 0.629 / Validation 0.671） | **0.830** [0.644, 0.971]（strict 0.900） |
-| **B-random-list**（200 次，k562 / tahoe / final_a） | real 0.457 / 0.621 / 0.486；`null_gene` 0.502 [0.365,0.628] / 0.494 [0.349,0.630] / 0.477 [0.350,0.598]；`shuffle_ord` 0.484 [0.390,0.575] / 0.502 [0.370,0.620] / 0.466 [0.424,0.509] | real 0.837 / 0.844 / 0.800；`null_gene` 0.494 / 0.512 / 0.480；`shuffle_ord` **0.758 / 0.689 / 0.808** |
-| 签名覆盖率 `cov_listed`（/35 基因） | k562 2.59、tahoe 1.96、final_a 3.30 | 3.08 / 1.96 / 4.71 |
-| 主要可用签名 | `ifng_18` 2.43/18（100% 样本 ≥1）、`t_cell_inflamed` 0.53/9（43%） | `ifng_18` 2.83、`cytolytic` 1.21（50%）、`tci` 0.62 |
+| **B-clinical**（CV AUC，5 折分层） | **0.620** sd 0.103（histology/regimen/sex/age/smoking；TNI 不出现，属转录组） | **0.733** sd 0.303（n_pos=9 不稳定，只作描述） |
+| **B-signature**（先验 mean-shift，4 签名复合） | **0.702** [0.574, 0.815] | **0.830** [0.655, 0.968]（strict 0.900） |
+| **B-random-list**（200 次） | 见 4.2 | 见 4.2 |
 
-**已成立的负结果（不受 GPU 影响）**：外部 AUC 的排序主要由"免疫热基线表达"驱动；`shuffle_ord`（同基因集、只打乱顺序）与 real 持平甚至更高（GSE207422 final_a 0.808 vs 0.800）⇒ **列表的顺序/符号信息在外部没有可证增量**。`tahoe` 在 GSE343205 的 0.621 只比 `shuffle_ord` 上界 0.620 高 0.001，n_pos=20 且属 13 选中 1 → **不构成证据**。
+### 4.2 解码层代理检验（真实 top-1000 vs 随机/打乱列表）
+
+`pred` = 4 签名复合位移（全签名基因，未列记 0）；`resid` = 对基线免疫热做最小二乘残差化后的 AUC；`Δ(base)` = 与 B-signature 的配对 bootstrap 差值。
+
+**GSE343205（基线 0.702 [0.574, 0.815]）**
+
+| decoder | pred [CI] | resid [CI] | Δ(base) [CI] | ρ(Spearman, pred vs base) |
+|---|---|---|---|---|
+| `k562` | 0.457 [0.337, 0.582] | **0.250 [0.124, 0.392]** | **−0.246 [−0.385, −0.113]** | 0.555 |
+| `tahoe` | 0.621 [0.504, 0.739] | **0.314 [0.199, 0.454]** | **−0.082 [−0.145, −0.014]** | **0.837** |
+| `final_a`(R2) | 0.486 [0.322, 0.637] | **0.385 [0.222, 0.550]** | **−0.219 [−0.406, −0.025]** | 0.257 |
+
+对照零分布（200 次，**残差化后**才是与上表 `resid` 可比的口径）：
+
+| decoder | `null_gene` resid 均值 [95%] | `shuffle_ord` resid 均值 [95%] | real resid 在零分布中的分位（null / shuffle_ord） |
+|---|---|---|---|
+| `k562` | 0.539 [0.348, 0.693] | 0.381 [0.281, 0.485] | **0.00 / 0.01** |
+| `tahoe` | 0.530 [0.362, 0.684] | 0.394 [0.263, 0.524] | **0.01 / 0.13** |
+| `final_a` | 0.569 [0.436, 0.706] | 0.365 [0.323, 0.403] | **0.01 / 0.81** |
+
+**GSE207422（基线 0.830 [0.655, 0.968]）**
+
+| decoder | pred [CI] | resid [CI] | Δ(base) [CI] | `shuffle_ord` raw | resid 分位（null / ord） |
+|---|---|---|---|---|---|
+| `k562` | 0.837 [0.674, 0.978] | 0.393 [0.245, 0.738] | +0.002 [−0.139, 0.147] | 0.758 [0.614, 0.889] | 0.21 / 0.19 |
+| `tahoe` | 0.844 [0.674, 0.972] | 0.422 [0.266, 0.781] | +0.009 [−0.133, 0.153] | 0.689 [0.515, 0.859] | 0.22 / 0.42 |
+| `final_a`(R2) | 0.800 [0.587, 0.958] | 0.504 [0.306, 0.741] | −0.031 [−0.136, 0.059] | **0.808 [0.741, 0.867]** | 0.39 / 0.35 |
+
+**读法（三条已在 §6 落地的结论）**
+1. **GSE343205 是强负结果**：三路 pred 全部**显著低于**先验基线（Δ 全负、CI 不含 0），残差化后掉到 0.25–0.39，且**低于随机列表的残差化零分布**（分位 0.00–0.01）。列表驱动位移在这里不只是"没增量"，而是系统性地把可分性**拉低**。
+2. `tahoe` 与基线的 Spearman ρ = 0.837 ⇒ 它的分数**几乎只是基线表达的线性影子**；`shuffle_ord`（同基因集、只打乱顺序）在 GSE207422 上为 0.689–0.808，与 real 0.800–0.844 同量级 ⇒ **顺序/符号信息 ≈ 0**。
+3. GSE207422 上三路与基线**打平**（Δ CI 全含 0）：pred 0.80–0.84 完全由"免疫热肿瘤"这一基线结构解释，残差化后 0.39–0.50 与零分布重叠。
 
 ---
 
-## 5. 结果（待填）
+## 5. 端到端结果（R1 / R2 真实生成列表）
 
-### 5.1 GSE207422（24 条，先跑）
+### 5.1 状态：**未执行**
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| `reports/external_gen/gse207422/` | 不存在 | `ls reports/external_gen/` → 只有 `_smoke_gse343205/` |
+| `reports/external_gen/gse343205/` | 不存在 | 同上（3 个文件是 07:46 的合成冒烟） |
+| `reports/route1_external_*.json` | 不存在 | `ls reports/` 无此文件 |
+| `reports/route2_external_*.json` | 不存在 | 同上 |
+
+原因：GPU 自 06:54 起一直被 gen-runner 的 A/B 内部生成占用（A-train 67 条 → B-hold 55 条），lead 已于 17:37 明确「外部队列生成优先级下调，先别启动」。因此 §5.2 的表格**保持空表**，等待 §10 的命令执行后填写；**不得用任何代理数字冒充端到端结果**。
+
+### 5.2 待填表（跑完后按此填）
 
 | 路线/臂 | `auc_imm4_pred` [CI] | `auc_imm4_resid` [CI] | `auc_imm4_listed` | `cov_listed` | `sign_agreement`(unclamped) | 判定 |
 |---|---|---|---|---|---|---|
-| R1 `k562` | TBD | TBD | TBD | TBD | TBD | TBD |
-| R1 `tahoe` | TBD | TBD | TBD | TBD | TBD | TBD |
-| R1 内部最优臂（`--select-best-from`） | TBD | TBD | TBD | TBD | TBD | TBD |
-| R2 `final_a` | TBD | TBD | TBD | TBD | TBD | TBD |
+| R1 `k562` | — | — | — | — | — | 待执行 |
+| R1 `tahoe` | — | — | — | — | — | 待执行 |
+| R1 内部最优臂（`--select-best-from`） | — | — | — | — | — | 待执行 |
+| R2 `final_a` | — | — | — | — | — | 待执行 |
 
-生成质量：文件数 TBD / 24，退化（<200 项）TBD，`n_items` 中位 TBD。
-
-### 5.2 GSE343205（129 条）
-
-| 路线/臂 | `auc_imm4_pred` [CI] | `auc_imm4_resid` [CI] | per-split（Training68 / Validation61） | `cov_listed` | 判定 |
-|---|---|---|---|---|---|
-| R1 `k562` | TBD | TBD | TBD | TBD | TBD |
-| R1 `tahoe` | TBD | TBD | TBD | TBD | TBD |
-| R1 内部最优臂 | TBD | TBD | TBD | TBD | TBD |
-| R2 `final_a` | TBD | TBD | TBD | TBD | TBD |
+生成质量同样待填：文件数 / 24（或 129）、退化（`< 200` 项）文件数、`n_items` 中位数。
 
 ### 5.3 双路线一致性（H4）
 
-| 队列 | R1 参考臂 | `r_pearson`(unclamped, [CI]) | `spearman` | `top100_overlap` | `sign_agreement` vs derangement 零分布 | z |
-|---|---|---|---|---|---|---|
-| GSE207422 | k562 | TBD | TBD | TBD | TBD | TBD |
-| GSE343205 | k562 | TBD | TBD | TBD | TBD | TBD |
+未执行（依赖 §5.1）。方法已就绪：`external_eval.py` 的 `cross_stats`（unclamped δ、两路都非零基因、derangement 零分布），签名与 decoder-eval 的 `eval_final.py` 对齐。
 
-### 5.4 不可验证清单（每份 JSON 内同样写死）
+### 5.4 不可验证清单
 
-`r_listed` / `r_all` / `sign_acc` / `overlap100` / `NR` —— `status = not_computable`，reason：外部队列无同一病人治疗前后配对表达（GSE343205 全为治疗前活检；GSE207422 bulk 全为治疗前，scRNA 治疗后 12 例无基线且 baseline 只有 2 例带标签、0 例 MPR）。
+`r_listed` / `r_all` / `sign_acc` / `overlap100` / `NR` —— `status = not_computable`，reason：外部队列无同一病人治疗前后配对表达（GSE343205 全为治疗前活检；GSE207422 bulk 全为治疗前；scRNA 治疗后 12 例无基线，baseline 只有 2 例带标签、其中 0 例 MPR）。
 
 ---
 
-## 6. 判定执行记录（跑完填）
+## 6. 判定执行（CPU 侧代理组合；端到端待 §10）
 
-| 组合 | A1 | A2 | A3 | A4 | 最终表述 |
+### 6.1 代理组合的判定
+
+| 组合 | A1（resid CI 下界 > 0.5 且优于三基线） | A2（Δ(base) CI 不含 0） | A3（超随机 95 分位） | A4（n_pos ≥ 4） | 最终表述 |
 |---|---|---|---|---|---|
-| GSE207422 × R1 k562 | TBD | TBD | TBD | TBD | TBD |
-| GSE207422 × R2 final_a | TBD | TBD | TBD | TBD | TBD |
-| GSE343205 × R1 k562 | TBD | TBD | TBD | TBD | TBD |
-| GSE343205 × R2 final_a | TBD | TBD | TBD | TBD | TBD |
+| GSE343205 × `k562` | ✗（0.250，另劣于随机零分布） | ✗（−0.246，CI 全负） | ✗ | ✓（20） | **无可证增量（显著劣于基线）** |
+| GSE343205 × `tahoe` | ✗（0.314） | ✗（−0.082，CI 全负） | ✗ | ✓ | **无可证增量（显著劣于基线）** |
+| GSE343205 × `final_a` | ✗（0.385） | ✗（−0.219，CI 全负） | ✗ | ✓ | **无可证增量（显著劣于基线）** |
+| GSE207422 × `k562` | ✗（0.393） | ✗（+0.002，CI 含 0） | ✗（0.837 vs 零分布 95% 上界 0.741） | ✓（9） | **无可证增量** |
+| GSE207422 × `tahoe` | ✗（0.422） | ✗（+0.009） | ~（0.844 vs 上界 0.756） | ✓ | **无可证增量** |
+| GSE207422 × `final_a` | ~（0.504，但下界 0.306） | ✗（−0.031） | ✗（vs `shuffle_ord` 0.867） | ✓ | **无可证增量** |
+
+### 6.2 判定规则的执行纪律
+
+- A1 明显不满足（残差化 AUC 下界 0.12–0.31），A2 在两个队列分别是"显著负"和"零"，A3 只有 `tahoe`/`final_a`@GSE207422 在单条零分布上略微越界（`shuffle_ord` 不满足）→ **按 §2.3，一律写"无可证增量"**。
+- 需要强调 GSE343205 的**方向**：Δ 全负不是"没测出"，是"列表驱动的位移与 MPR 负相关"；这比"没增量"更强，必须原样写进结论。
+- 不写"13 臂里 `tahoe` 最好"这种话：`tahoe` 是 13 选 1，且其残差化值 0.314 仍低于 0.5。
+
+### 6.3 尚未判定的部分
+
+R1/R2 的**端到端**（Stage-1 生成列表 → 解码）没有数据，故 §0 的"R1/R2 端到端"列只能写"未执行"。这不是"没问题"，是**没测**。§10 给出恢复路径。
 
 ---
 
 ## 7. 产物与复现
 
 ```
+# 全部已落盘（CPU）
 reports/external_prompts/<cohort>/{prompts.jsonl,baseline.npz,stats.json}
+reports/prior_baseline_external.json                       # B-signature（0.702 / 0.830）
+reports/clinical_baseline_external.json                    # B-clinical（0.620 / 0.733）
+reports/external_random_baseline_<cohort>.json             # B-random-list 汇总
+reports/external_random_baseline_<cohort>_scores.npz       # 逐样本 × 200 rep 分数（残差化用）
+reports/external_baseline_analysis_<cohort>.json           # pred/resid/Δ(base)/零分布分位
+
+# 尚未产生（GPU）
 reports/external_gen/<cohort>/gen_<sample>_s0.txt
-reports/route1_external_<cohort>.json     # R1：13 官方臂 + unclamped + cross
-reports/route2_external_<cohort>.json     # R2：final_a
-reports/external_random_baseline_<cohort>.json        # B-random-list（CPU）
-reports/external_random_baseline_<cohort>_scores.npz  # 逐样本分数（残差化用）
-reports/prior_baseline_external.json                  # B-signature（CPU）
-reports/clinical_baseline_external.json               # B-clinical（CPU）
+reports/route1_external_<cohort>.json
+reports/route2_external_<cohort>.json
 ```
 
+---
+
+## 8. 限制（必须与结果同页呈现）
+
+1. **残差化后的零分布不是 0.5**：随机列表的残差化 AUC 均值在 0.53–0.57（`null_gene`）、0.37–0.52（`shuffle_ord`），因为 decoder 的 δ 量级对 `x_base` 是乘性放大，线性残差化去不掉这一项。因此 **"resid < 0.5" 不能直接读成"方向相反"**；判据必须是与同口径零分布的分位（§4.2 已给出）。
+2. **代理列表不是模型生成的**：§4.2 用的是病人自己的 top-1000（数据得到），检验的是解码层；Stage-1 生成器（`regime=global` + Δ̄ 先验块）在外部**完全未测**。
+3. **GSE207422 只有 9 个阳性**（strict 4）：AUC 的 CI 宽到 ±0.15，任何"0.84 vs 0.83"的差别都在噪声内。
+4. **签名覆盖低**：`cytolytic`（5 基因）在 GSE343205 只有 12% 样本的列表里出现 ≥1 个，`exhaustion` 16%；4 签名并集平均只有 2.7–3.7 个基因 ⇒ 位移分数主要由 18 基因的 `ifng_18` 决定。
+5. **粒度不可补**：内部是"病人 × 细胞类型"，外部是 bulk 病人级；`x_base` 的数值水平差约 2 倍（96a §6），只能比秩/符号，不能比幅度。
+6. **单队列外推**：GSE343205 与 GSE207422 的治疗方案/平台/组织学构成不同（前者含 IO+化疗为主、后者 PD-1+铂类），负结果不能直接推广到其他外部队列。
+7. **MHC-I 基因在 tokenizer 词表内、但不在数据集基因表 → 不可解码**：`B2M`(token 279622)、`HLA-A`(278168)、`TAP1`、`PSMB8` 在 tokenizer 里都是**单 token**（实测 `tok.encode("B2M", add_special_tokens=False) == [279622]`，`"HLA-A" == [278168]`），所以模型**能生成**这些名字；但它们不在 18,238 的数据集基因表里，因此外部队列映射不到、`Decoder` 会当 unknown（贡献 0），`antigen_presentation` 签名在外部**算不到**（0/8）。生成列表里若出现这些符号，**只能按符号统计次数，无法还原幅度**；`external_eval.py` 的 `n_hits`/`n_unknown` 字段就是用来暴露这一点的（`imm4` 不含该组，所以不影响主指标，但不能说"10 程序全口径"）。
+8. **`external_eval.py --dry-run` 发现的接线问题（已修，未影响上述数字）**：先验 Δ̄ 原实现取 `--pairs` 的**全部条件**（82 条，含 P12/P13/P16）→ 会泄漏内部 hold-out，且与 prompt 里的 67 条件先验不一致；现改为按 `--exclude-patients` 过滤并报告 `n_conds`。基因映射同时改为大小写不敏感（`n_matched` 由 17,468 → **17,676**，与 `external_prompts.py` 一致）。
+
+---
+
+## 9. 结论
+
+1. **外部可验证的部分（CPU 代理）全面为负**：两个队列、三条 decoder，列表驱动的 4 签名位移在去掉免疫热基线后都不优于随机列表；GSE343205 上三路**显著劣于**先验基线（Δ = −0.219 / −0.246 / −0.082，CI 全不含 0）。
+2. **先验零信息基线是外部最强的单变量**（0.702 / 0.830），临床基线（0.620）更弱；这与内部 docs/46「prior wins」一致，说明 Stage-1 列表在当前实现里**没有提供药物/扰动特异的外部增量**。
+3. **`tahoe` ≈ 基线的线性影子（ρ=0.837）**、`shuffle_ord` 与 real 同量级 ⇒ 顺序与符号信息在外部约为 0。
+4. **端到端（R1/R2 + 模型生成列表）未测**，不能声称"外部双路线已验证"；恢复只需 §10 的 5 条命令（≈1.6 h GPU + 15 min CPU）。
+5. 五个配对指标在外部队列**永久不可算**（无治疗前后配对），这一点不随算力变化。
+
+---
+
+## 10. 恢复路径（GPU 空出后按序执行，需先报备 lead）
+
 ```bash
-# 生成（GPU，B 轨之后，先报备）
+# 0) 守卫：确认内部生成结束
+test -f runs/final/gen_b_hold/_DONE && nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader
+
+# 1) 生成（先 24 条，≈18 min；再 129 条，≈1.6 h，按 2.5 min/条实测）
 python code/scripts/pipeline/external_gen.py --cohort gse207422 --samples 1 --max-new-tokens 8192 --batch 4
 python code/scripts/pipeline/external_gen.py --cohort gse343205 --samples 1 --max-new-tokens 8192 --batch 4
-# 解码 + 指标（CPU）
+
+# 2) 解码 + 指标（CPU，≈15 min/队列）
 python code/scripts/pipeline/external_eval.py --cohort gse207422 \
   --r1-dirs model/decoders --r2-dirs model/decoders_local/final_a \
   --xbase-modes prior_add,sample --report-unclamped --n-shuffle 200 \
   --select-best-from reports/decoder_a_diag_priorfix.json \
   --out-r1 reports/route1_external_gse207422.json \
   --out-r2 reports/route2_external_gse207422.json
+# gse343205 同法换 --cohort / --out-*
 ```
+
+跑完后只改 §5 与 §6.3，不改 §2；若 A1–A3 仍不满足，结论仍是"无可证增量"。

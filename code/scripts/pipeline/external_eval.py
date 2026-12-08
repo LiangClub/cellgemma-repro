@@ -228,6 +228,8 @@ def main() -> int:
     ap.add_argument("--prompts", default="")
     ap.add_argument("--baseline", default="")
     ap.add_argument("--pairs", default="datasets/atlas-zuominglei/pairs/cohort_hold15.npz")
+    ap.add_argument("--exclude-patients", default="P12,P13,P16",
+                    help="patients whose conditions must NOT contribute to the mean-shift prior")
     ap.add_argument("--r1-dirs", default="")
     ap.add_argument("--r2-dirs", default="model/decoders_local/final_a")
     ap.add_argument("--r1-primary", default="k562")
@@ -250,6 +252,8 @@ def main() -> int:
     ap.add_argument("--out-r2", default="reports/route2_external.json")
     ap.add_argument("--out-cross", default="")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--dry-run", action="store_true",
+                    help="resolve inputs and decoder dirs, print the wiring, decode nothing")
     args = ap.parse_args()
 
     gen_dir = args.gen_dir or f"reports/external_gen/{args.cohort}"
@@ -268,30 +272,42 @@ def main() -> int:
     print(f"[eval] cohort={args.cohort} samples={len(recs)} space={len(genes)} pos={int(y_all.sum())}", flush=True)
 
     sigs = {k: v for k, v in json.load(open(SIG_PATH, encoding="utf-8")).items() if isinstance(v, list)}
-    sig_idx = {k: [g2i[g] for g in v if g in g2i] for k, v in sigs.items()}
-    sig_avail = {k: [g for g in v if g in g2i] for k, v in sigs.items()}
+    g2i_ci = {}
+    for _g, _i in g2i.items():
+        g2i_ci.setdefault(str(_g).upper(), _i)   # signatures.json mixes cases (e.g. HLA-A)
+    sig_idx = {k: [g2i_ci[str(g).upper()] for g in v if str(g).upper() in g2i_ci] for k, v in sigs.items()}
+    sig_avail = {k: [g for g in v if str(g).upper() in g2i_ci] for k, v in sigs.items()}
     print("[eval] signatures in space:", {k: f"{len(sig_idx[k])}/{len(v)}" for k, v in sigs.items()}, flush=True)
 
     # ---- mean-shift prior, same definition as the decoders' mean_delta_global.json:
-    # ---- mean over the 15 training conditions of (pert_pb - pre_pb), mapped onto the
-    # ---- external gene space.  This is the "no-information" baseline of docs/94 §3.
+    # ---- mean over the TRAINING conditions of (pert_bp - pre_bp), mapped onto the
+    # ---- external gene space.  Held-out patients (default P12,P13,P16) must be dropped,
+    # ---- otherwise the internal hold-out leaks into the "no-information" baseline and
+    # ---- the prior disagrees with the one embedded in the Stage-1 prompts.
     prior = np.zeros(len(genes), np.float32)
     prior_meta = {"source": None, "note": "pairs npz unavailable"}
     if os.path.exists(args.pairs):
         z = np.load(args.pairs, allow_pickle=True)
         zgenes = [str(g) for g in z["genes"]]
-        md = (np.asarray(z["pert_pb"], float) - np.asarray(z["pre_pb"], float)).mean(axis=(0, 1))
-        zg = {g: i for i, g in enumerate(zgenes)}
+        conds = [str(c) for c in z["conds"]]
+        excl = {p.strip().upper() for p in (args.exclude_patients or "").split(",") if p.strip()}
+        keep = [i for i, c in enumerate(conds) if c.split("__")[0].upper() not in excl]
+        delta = np.asarray(z["pert_pb"], float) - np.asarray(z["pre_pb"], float)
+        md = delta[keep].mean(axis=(0, 1)) if keep else np.zeros(len(zgenes))
+        zg = {}
+        for i, g in enumerate(zgenes):
+            zg.setdefault(g.upper(), i)   # case-insensitive: npz symbols are mixed-case
         n_match = 0
         for j, g in enumerate(genes):
-            i = zg.get(g)
-            if i is None:
-                i = zg.get(g.upper())
+            i = zg.get(g.upper())
             if i is not None:
                 prior[j] = md[i]
                 n_match += 1
         prior_meta = {"source": args.pairs, "n_matched": n_match,
-                      "definition": "mean over 15 training conditions of pert_pb - pre_pb"}
+                      "n_conds": len(keep), "n_conds_total": len(conds),
+                      "excluded_patients": sorted(excl),
+                      "definition": f"mean over {len(keep)} training conditions of pert_pb - pre_pb "
+                                    f"(held-out patients dropped)"}
 
     # ---- parse lists
     lists, gen = {}, {"dir": gen_dir, "files": 0, "missing": [], "degenerate": [], "n_items": []}
@@ -414,6 +430,7 @@ def main() -> int:
             rows.append({
                 "sample": s, "split": rec.get("split"), "y": int(rec.get("y", 0)),
                 "n_items": len(items), "n_hits": int(nz.sum()),
+                "n_unknown": int(len(items) - int(nz.sum())),
                 "sign_agreement_decoder_vs_list": sf(np.mean(np.sign(ds_all) == sg_all)),
                 "sign_agreement_on_nonzero": sf(np.mean(np.sign(ds) == sg_)) if len(ds) else None,
                 "delta_mean_abs": sf(np.mean(np.abs(ds_all))),
@@ -438,6 +455,7 @@ def main() -> int:
         summ = {
             "decoder_dir": dirpath, "n_samples": len(ok), "xbase_mode": xmode,
             "n_hits_median": sf(np.median([r["n_hits"] for r in ok])) if ok else 0,
+            "n_unknown_median": sf(np.median([r["n_unknown"] for r in ok])) if ok else 0,
             "n_hits_min": int(min([r["n_hits"] for r in ok])) if ok else 0,
             "n_hits_max": int(max([r["n_hits"] for r in ok])) if ok else 0,
             "sign_agreement_mean": agg([r["sign_agreement_decoder_vs_list"] for r in ok]),
@@ -496,6 +514,49 @@ def main() -> int:
     r2_dirs = [d.strip() for d in args.r2_dirs.split(",") if d.strip()]
     r1_dirs = expand_decoder_dirs(r1_dirs)
     r2_dirs = expand_decoder_dirs(r2_dirs)
+
+    if args.dry_run:
+        # Wiring check only: no torch, no decode.  Verifies that every decoder
+        # path the two routes will use still resolves after a retrain, and that
+        # the prompt / baseline / prior inputs line up sample-for-sample.
+        def probe(dirs):
+            rows = []
+            for d in dirs:
+                has_w = os.path.isfile(os.path.join(d, "model.safetensors"))
+                has_cfg = os.path.isfile(os.path.join(d, "config.json"))
+                summ = os.path.join(d, "train_summary.json")
+                extra = {}
+                if os.path.isfile(summ):
+                    try:
+                        s = json.load(open(summ, encoding="utf-8"))
+                        extra = {k: s.get(k) for k in
+                                 ("task_index", "hidden", "epochs", "val_r", "train_rows",
+                                  "x_base", "prior_mode") if k in s}
+                    except Exception:
+                        extra = {"error": "unreadable train_summary.json"}
+                rows.append({"dir": d, "weights": has_w, "config": has_cfg, **extra})
+            return rows
+
+        print("[dry-run] cohort", args.cohort)
+        print("[dry-run] prompts", args.prompts, "records", len(recs))
+        print("[dry-run] baseline", args.baseline, "X", getattr(X, "shape", None), "genes", len(genes))
+        print("[dry-run] y_total", int(y_all.sum()), "/", len(y_all))
+        print("[dry-run] prior", prior_meta)
+        print("[dry-run] signatures", {k: len(v) for k, v in sig_idx.items()})
+        print("[dry-run] generated", gen)
+        print("[dry-run] xbase modes", args.xbase_modes, "| sign_clamp", not args.no_sign_clamp,
+              "| report_unclamped", args.report_unclamped, "| n_shuffle", args.n_shuffle)
+        for route, dirs in (("R1", r1_dirs), ("R2", r2_dirs)):
+            print(f"[dry-run] {route}: {len(dirs)} decoder dirs")
+            for r in probe(dirs):
+                flag = "OK " if (r["weights"] and r["config"]) else "BAD"
+                print(f"[dry-run]   {flag} {r['dir']} {({k: v for k, v in r.items() if k not in ('dir', 'weights', 'config')})}")
+        missing = [d for d in r1_dirs + r2_dirs
+                   if not os.path.isfile(os.path.join(d, "model.safetensors"))]
+        if missing:
+            print("[dry-run] MISSING:", missing)
+        print("[dry-run] ok" if not missing else "[dry-run] incomplete")
+        return 0 if not missing else 3
 
     common = {"cohort": args.cohort, "n_samples": len(recs), "n_pos": int(y_all.sum()),
               "generated": gen, "list": list_stats, "prior": prior_meta,
