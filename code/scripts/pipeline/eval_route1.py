@@ -727,35 +727,95 @@ def main() -> int:
         key=lambda d: -(d["r_listed"] if d["r_listed"] is not None else -9))
     best_c = ranking[0]["decoder"] if ranking else None
 
-    # ---------------- R2 并列接口
+    # ---------------- R2 并列接口（docs/94 §6）
     r2_cmp = {"status": "PENDING", "path": args.r2_json,
-              "note": "reports/decoder_a.json 不存在 → 留接口；R2 完成后重跑 --r2-json 即可出并列表"}
+              "note": "未找到 reports/decoder_a.json → 留接口；R2 完成后重跑 --r2-json 即可出并列表"}
     if Path(args.r2_json).is_file():
         try:
             r2 = json.loads(Path(args.r2_json).read_text(encoding="utf-8"))
-            r2pc = r2.get("per_condition") or r2.get("eval", {}).get("per_condition") or {}
-            detail = {}
-            for r1key in (["R1-a"] + ([f"R1-c:{best_c}"] if best_c else [])):
-                shared = [c for c in variants[r1key]["per_condition"] if c in r2pc]
+            ev = r2.get("eval") or r2          # 兼容两种布局
+            r2pc = ev.get("per_condition") or r2.get("per_condition") or {}
+            r2agg = ev.get("aggregate") or {}
+            r2agg_all = ev.get("aggregate_all") or {}
+            degener = list(ev.get("degenerate_conditions") or [])
+
+            def _flat(agg: dict) -> dict:
+                return {k: {"mean": (agg.get(k) or {}).get("mean"),
+                            "ci95": (agg.get(k) or {}).get("ci95"),
+                            "n": (agg.get(k) or {}).get("n")}
+                        for k in ("r_listed", "r_prior", "nr", "r_all", "r_prior_all",
+                                  "sign_acc", "overlap100",
+                                  "delta_r_listed_vs_prior", "delta_r_all_vs_prior")}
+
+            # R1 在「R2 主统计条件子集」（R2 排除 degenerate 后的条件）上重算，
+            # 只有同条件集的两个 r_listed 才可比。
+            cmp_keys = ["R1-a", "R1-b", "R1-d_rank_prior"] + \
+                       ([f"R1-c:{best_c}"] if best_c else [])
+            r1_subset = {}
+            for k in cmp_keys:
+                if k not in variants:
+                    continue
+                sub = {c: v for c, v in variants[k]["per_condition"].items()
+                       if c not in degener}
+                a11 = aggregate(sub, args.n_boot, args.seed, with_baselines=False)
+                r1_subset[k] = {
+                    "conditions": sorted(sub), "n_conditions": len(sub),
+                    "r_listed": a11["r_listed"]["mean"],
+                    "r_listed_ci95": a11["r_listed"]["ci95"],
+                    "r_prior": a11["r_prior"]["mean"],
+                    "delta_r_listed_vs_prior": a11["delta_r_listed_vs_prior"]["mean"],
+                    "delta_ci95": a11["delta_r_listed_vs_prior"]["ci95"],
+                    "nr": a11["nr"]["mean"],
+                    "sign_acc": a11["sign_acc"]["mean"],
+                    "overlap100": a11["overlap100"]["mean"],
+                    "r_all": a11["r_all"]["mean"],
+                }
+
+            paired = {}
+            for k in cmp_keys:
+                if k not in variants:
+                    continue
+                shared = [c for c in variants[k]["per_condition"] if c in r2pc]
                 if not shared:
-                    detail[r1key] = {"status": "no_shared_condition"}
+                    paired[k] = {"status": "no_shared_condition"}
                     continue
                 a = [r2pc[c].get("r_listed") for c in shared]
-                b = [variants[r1key]["per_condition"][c]["r_listed"] for c in shared]
+                b = [variants[k]["per_condition"][c]["r_listed"] for c in shared]
                 diff, lo, hi, n = _boot_pair(a, b, args.n_boot, args.seed)
-                r2_beat = (diff is not None and np.isfinite(diff) and diff >= 0.05
-                           and lo is not None and np.isfinite(lo) and lo > 0)
+                shared11 = [c for c in shared if c not in degener]
+                a11 = [r2pc[c].get("r_listed") for c in shared11]
+                b11 = [variants[k]["per_condition"][c]["r_listed"] for c in shared11]
+                d11, lo11, hi11, n11 = _boot_pair(a11, b11, args.n_boot, args.seed)
                 pr_diff = [abs(float(r2pc[c]["r_prior"])
-                               - variants[r1key]["per_condition"][c]["r_prior"])
-                           for c in shared if r2pc[c].get("r_prior") is not None]
+                               - variants[k]["per_condition"][c]["r_prior"])
+                           for c in shared if r2pc[c].get("r_prior") is not None
+                           and variants[k]["per_condition"][c].get("r_prior") is not None]
                 pr_mean = float(np.mean(pr_diff)) if pr_diff else None
-                detail[r1key] = {"n_conditions": n, "r2_minus_r1_mean": diff,
-                                 "ci95": [lo, hi],
-                                 "r_prior_abs_diff_mean": pr_mean,
-                                 "r_prior_comparable": (pr_mean is not None and pr_mean < 0.02),
-                                 "verdict": "R2 显著优于 R1（≥+0.05 且 CI 下界>0）"
-                                 if r2_beat else "未达 docs/94 §6 的 R2 优势门槛"}
-            r2_cmp = {"status": "READY", "path": args.r2_json, "detail": detail}
+                ok11 = (d11 is not None and np.isfinite(d11) and d11 >= 0.05
+                        and lo11 is not None and np.isfinite(lo11) and lo11 > 0)
+                paired[k] = {
+                    "n_conditions_all15": n, "r2_minus_r1_all15": diff,
+                    "all15_ci95": [lo, hi],
+                    "n_conditions_main": n11, "r2_minus_r1_main": d11,
+                    "main_ci95": [lo11, hi11],
+                    "r_prior_abs_diff_mean": pr_mean,
+                    "r_prior_comparable": (pr_mean is not None and pr_mean < 0.02),
+                    "verdict": "R2 显著优于 R1（≥+0.05 且 CI 下界>0）"
+                    if ok11 else "未达 docs/94 §6 的 R2 优势门槛",
+                }
+            r2_cmp = {
+                "status": "READY", "path": args.r2_json,
+                "r2_script_sha256": (r2.get("provenance") or {}).get("script_sha256"),
+                "r2_decoder": ((r2.get("provenance") or {}).get("decoder") or {}).get("path"),
+                "r2_n_conditions_main": (r2agg.get("r_listed") or {}).get("n"),
+                "r2_degenerate_conditions": degener,
+                "r2_aggregate_main": _flat(r2agg),
+                "r2_aggregate_all15": _flat(r2agg_all),
+                "r2_gates": {g: (v or {}).get("verdict")
+                             for g, v in (r2.get("gates") or {}).items()},
+                "r1_on_r2_main_subset": r1_subset,
+                "paired_r2_minus_r1": paired,
+            }
         except Exception as ex:  # noqa: BLE001
             r2_cmp = {"status": "ERROR", "path": args.r2_json, "error": f"{type(ex).__name__}: {ex}"}
 
