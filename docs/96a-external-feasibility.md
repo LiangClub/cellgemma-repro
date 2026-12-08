@@ -109,6 +109,25 @@
 - 两者的 DeLong/bootstrap CI（n=129 / n=24，1,000 次）。
 - 报告时必须并列 `n_pos`：GSE343205 20/129、GSE207422 9/24（或 4/24 敏感性口径）。
 
+#### 4.5.1 先验零信息基线（CPU 已算，产物 `reports/prior_baseline_external.json`）
+
+定义：`score_i = mean_{g∈sig}(X_i,g) + mean(Δ̄_g)`，即"预测后表达 = x_base + 先验"，样本间差异只来自基线——**这是 decoder 必须超过的那条线**（对应 lead 裁决 4 的 B-signature 基线）。
+
+| 签名 | 可用基因 | GSE343205 AUC [95%CI]（20/129） | GSE207422 AUC（临床 9/24） | GSE207422 AUC（strict 4/24） |
+|---|---|---|---|---|
+| ifng_18 | 16/18 | 0.675 [0.546, 0.799] | 0.770 | 0.825 |
+| cytolytic | 5/5 | 0.731 [0.626, 0.829] | 0.756 | 0.775 |
+| exhaustion | 6/7 | 0.707 [0.586, 0.823] | 0.681 | 0.800 |
+| t_cell_inflamed | 8/9 | 0.631 [0.507, 0.749] | 0.763 | 0.825 |
+| tgfb_exclusion | 8/8 | 0.751 [0.620, 0.870] | 0.407 | 0.388 |
+| proliferation | 6/6 | 0.300 [0.178, 0.432] | 0.230 | 0.400 |
+| chemotherapy_damage | 7/7 | 0.583 [0.436, 0.714] | 0.459 | 0.500 |
+| apoptosis | 7/7 | 0.550 [0.429, 0.675] | 0.444 | 0.800 |
+| emt | 7/7 | 0.755 [0.633, 0.861] | 0.444 | 0.525 |
+| **复合（4 免疫）** | — | **0.702 [0.576, 0.810]** | **0.830 [0.644, 0.971]** | **0.900** |
+
+复合分的分队列：GSE343205 Training68 0.629 / Validation61 0.671。注意 `proliferation` 在两个队列都 < 0.5（方向相反），说明"增殖低=预后好"在这两个队列里不成立，签名方向不能无条件套用。
+
 ---
 
 ## 5. GSE207422 scRNA 不可验证的证据链（重核）
@@ -147,13 +166,31 @@
 
 ## 7. 口径与技术风险（GPU 阶段前必须盯住）
 
-1. **生成退化率**：内部 gen_a_hold 已见多个退化文件（575 B / 79 B / 290 B / 600 B / 3,056 B，集中在 Tcell 与 P13 条件）→ 外部 129 例必须逐文件记录 `n_items`，把 `<100` 的样本单列为退化（不静默剔除，报数）。
-2. **GPU 排队**：gen_b_hold 未起、gen_a_hold 尚差 21/45 个文件（15:14 北京时间为最新完成）。外部 129 例 M=1 预估 **45 s/文件 ≈ 1.6 h**（docs/94 §7 的 "128 例 2.3 h" 是按 65 s/文件估的保守值）。
+1. **生成退化率**：内部 gen_a_hold 已见多个退化文件（575 B / 79 B / 290 B / 600 B / 3,056 B，集中在 Tcell 与 P13 条件）→ 外部 129 例必须逐文件记录 `n_items`，把 `<100` 的样本单列为退化（不静默剔除，报数）。`external_eval.py` 已实现 `degenerate` 计数与 `n_items_min/median`。
+2. **GPU 排队**：gen_a_hold 已完成（46 文件、15/15 条件，16:05 北京时间）；gen_b_hold 尚未起、无 `_DONE`。外部 129 例 M=1 预估 **45 s/文件 ≈ 1.6 h**（docs/94 §7 的 "128 例 2.3 h" 是按 65 s/文件估的保守值）；GSE207422 24 例 ≈ 18 min。
 3. **prompt 差异**：外部用 `Cell name: NSCLC tumor` + "NSCLC patient; pre-treatment tumor biopsy; bulk RNA-seq; ..." 描述，内部用 `patient tissue` + 单细胞描述；药物字段两边一致（`chemotherapy + tislelizumab`，浓度 `clinical standard dose`，SMILES `None`）。这一差异是刻意的（外部就是 bulk 队列），需在结果里声明"不是同一 prompt 分布"，因此**外部结论不能反向用于否定内部条件级结论**。
 4. **标签口径**：GSE207422 主口径 MPR 9/24，字面 4/24 并列；AUC 必须两口径都报。
 5. **统计**：n=129 与 n=24，只报点估计 + bootstrap CI，**不做显著性结论**（docs/94 §6）；n=24 的 CI 宽度预计 >0.2，不能用来区分 decoder 优劣。
-6. **x_base 定义不一致（新发现，必须先定口径）**：`train_decoder.py:101-113` 在 `--x-base prior` 下用 `x_base = clip(pre + Δ̄, 0)`（Δ̄ = 训练条件 `pert_pb - pre_pb` 的均值），而 `eval_cohort_decoder.py:99` 推理时直接传 `pre[ci]`、**没有加 Δ̄**。`model/decoders_local/final_a` 的 `config.json` 是 `x_base: "prior"`，所以内部 R2 的既有数字是在"训练用 pre+Δ̄、评估用 pre"的错配下得到的。因 δ 的边界式（`decoder.py` M.9）依赖 x_base 大小，这会系统性影响幅度而非符号。外部评估对每个 decoder 跑两种口径：`sample`（= 复刻 `eval_cohort_decoder.py`，与内部数字可比）与 `prior_add`（= 复刻训练定义）；已实测两者差异很小（|δ| 0.0316 vs 0.0324，n=3 冒烟），因此主表用 `sample`、`prior_add` 作敏感性注脚。**这个不一致同时影响内部 R2 数字的解释，需 lead 决定是否统一（改动会影响 docs 里已有 R2 结论）。**
-7. **`sign_agreement` 是自证指标**：`sign_clamp=True` 强制 `sign(δ)=sign(列表项)`，因此"解码方向与列表方向一致率"恒为 1.0；它只能证明解析/钳制接线正确，不能当一致性证据。真正有信息量的是 R1↔R2 在**同一基因上的 δ 符号一致率**（冒烟：0.39–0.48）与 `support` 相关。
+6. **x_base 口径不一致（已发现 → 已修复 → 已重算；v1 的 R2 数字作废）**：`train_decoder.py:101-113` 在 `--x-base prior` 下用 `x_base = clip(pre + Δ̄, 0)`（Δ̄ = 训练条件 `pert_pb - pre_pb` 的均值），而 `eval_cohort_decoder.py:99` 推理时直接传 `pre[ci]`、**没有加 Δ̄**。`model/decoders_local/final_a` 的 `config.json` 是 `x_base: "prior"`，所以内部 R2 的既有数字是在"训练用 pre+Δ̄、评估用 pre"的错配下得到的。已按 lead 裁决修复：脚本新增 `--xbase {prior,control}`（默认 `prior`），Δ̄ 用 `--prior-from <cohort_pairs.npz> --exclude-patients P12,P13,P16` 训练条件均值估计（与 `train_decoder.py` 同式，67 条件），predicted post−pre = Δ̄ + residual。重算结果见 §7.1——**差异是质变级（final_a r_model 0.031 → 0.318）**，不是"幅度轻微"。外部评估对应地以 `prior_add` 为**主口径**、`sample`（复刻旧 `eval_cohort_decoder.py`）为敏感性口径。
+7. **`sign_agreement` 是自证指标**：`sign_clamp=True` 强制 `sign(δ)=sign(列表项)`，因此"解码方向与列表方向一致率"恒为 1.0（实测 confirm）；同理 R1↔R2 的 δ 符号一致率在 clamp 下也恒为 1.0。所有一致性/符号指标一律在 **`sign_clamp=False`** 下取，`external_eval.py` 会把该块的 `route_comparison.basis` 标为 `"unclamped"`，零分布用**打乱病人配对（derangement）**而非打乱基因名（后者会低估零分布方差、虚高 z）。冒烟参考值：final_a r=0.210 [0.054,0.339]、sign=0.313 vs null 0.439（z=−7.64）；final_a_cap0 r=0.321、sign=0.551 vs null 0.517（z=+4.48）。
+
+### 7.1 x_base 口径修正对 R2 的影响（已重算，v1 数字作废）
+
+条件：`datasets/atlas-zuominglei/pairs/cohort_hold15.npz` × `runs/final/gen_a_hold`（15/15 条件、46 文件），Δ̄ 来自 67 个训练条件（排除 P12/P13/P16）。产物 `reports/decoder_a_diag_priorfix.json`（主口径）与 `reports/decoder_a_diag_control.json`（旧行为回归）。
+
+| decoder | r_dbar（共享 mean-shift） | r_model（修正后） | r_model_only | r_resid | sign_acc（clamp 下，仅自证） | overlap100 | r_model（旧 control 口径） |
+|---|---|---|---|---|---|---|---|
+| k562 | 0.389 | 0.292 | 0.044 | 0.048 | 0.643 | 0.173 | 0.051 |
+| tahoe | 0.389 | 0.295 | 0.041 | 0.045 | 0.667 | 0.194 | 0.049 |
+| **final_a（R2）** | 0.389 | **0.318** | 0.024 | 0.025 | 0.671 | 0.151 | **0.031** |
+
+三条读数（对 docs/96 与既有 R2 结论都关键）：
+
+1. **旧 control 口径把 R2 的 `r_model` 压低约 10 倍**（0.031 → 0.318），把 overlap100 从 0.151 压到 0.009。v1 的"R2 解码近乎无效"结论主要由口径 bug 造成，必须作废重算。
+2. **修正后三条 decoder 的 `r_model`（0.29–0.32）仍全部低于共享 mean-shift 基线 0.389**，且残差本身几乎无信息（`r_model_only` 0.02–0.04）。对 final_a 而言，把残差加到 Δ̄ 上反而**降低**拟合（0.389 → 0.318）。这与 docs/46「prior 全胜、Stage-1 列表无药物特异增量」在修正口径后**再次独立复现**。
+3. `sign_acc` 在 `sign_clamp=True` 下是"列表符号 vs 真值符号"的自证量（见风险 7），**不能用来论证 decoder 学到了方向**；G3 判定必须用 `sign_clamp=False` 的 `sign_acc_unclamped`。
+
+> 这条修正会影响 docs/91、docs/92 里任何引用"R2 解码有效/无效"的表述；是否重跑其它 hold 集由 lead 与 decoder-eval 决定。
 
 ---
 
@@ -169,10 +206,24 @@ python code/scripts/pipeline/external_prompts.py --cohort gse207422-scrna    # �
 # GPU 阶段（等 gen_b_hold/_DONE，先报备）：生成 + 双路线解码
 python code/scripts/pipeline/external_gen.py --cohort gse343205 --dry-run          # 预算核对（只读 jsonl）
 python code/scripts/pipeline/external_gen.py --cohort gse343205                    # 129 例 M=1 → reports/external_gen/gse343205/
+# R1：官方 13 个里选优（默认扫 model/decoders/*，主 decoder k562/tahoe），R2：队列微调
 python code/scripts/pipeline/external_eval.py --cohort gse343205 \
-    --r1-dirs model/decoders/k562,model/decoders/tahoe \
+    --n-shuffle 200 --xbase-modes prior_add,sample \
     --r2-dirs model/decoders_local/final_a \
     --out-r1 reports/route1_external.json --out-r2 reports/route2_external.json
+# GSE207422 bulk 24 例（加测，不跳过）
+python code/scripts/pipeline/external_gen.py --cohort gse207422
+python code/scripts/pipeline/external_eval.py --cohort gse207422 \
+    --r2-dirs model/decoders_local/final_a \
+    --out-r1 reports/route1_external_gse207422.json --out-r2 reports/route2_external_gse207422.json
+
+# 内部 R2 口径修正后的重算（CPU；v1 数字作废）
+python code/scripts/pipeline/eval_cohort_decoder.py \
+    --pairs datasets/atlas-zuominglei/pairs/cohort_hold15.npz --gen-dir runs/final/gen_a_hold \
+    --decoders k562,tahoe --finetuned model/decoders_local/final_a \
+    --prior-from datasets/atlas-zuominglei/pairs/cohort_pairs.npz \
+    --exclude-patients P12,P13,P16 --xbase prior \
+    --out reports/decoder_a_diag_priorfix.json
 ```
 
 产物：`prompts.jsonl`（每行：sample/split/y/prompt/prompt_sha256/prompt_len/source_genes/source_values/source_ranks 等）、`baseline.npz`（`X` float32 n×18,238 + `genes` + `samples` + `y`）、`stats.json`（覆盖率、列表统计、prompt 长度、与内部 Jaccard）、`inventory.json`（仅 scRNA）。
@@ -184,4 +235,6 @@ python code/scripts/pipeline/external_eval.py --cohort gse343205 \
 - **可验证**：列表层、解码层、签名位移、双路线一致性、L0 描述性 AUC —— 都能在 129 + 24 例上算，且 CPU 部分（列表 + 签名可用基因数 + 基线 AUC）不依赖 GPU。
 - **不可验证**：r_listed / r_all / sign_acc / overlap100 / NR —— 五项全部缺"治疗后配对真值"，理由已在 §3、§5 写死，docs/96 里逐项标 `not_computable` 并附理由字符串。
 - **scRNA**：不可验证（0 配对、0 阳性），不跑 GPU。
-- **下一步（GPU 阶段，等 marker + 报备）**：129 例 M=1 生成 → R1（官方 13 个里选优 + k562/tahoe）与 R2（`model/decoders_local/final_a`）解码 → `reports/route1_external.json` / `reports/route2_external.json` / `docs/96-external-results.md`。
+- **口径已修（lead 裁决 1）**：内部 R2 的 x_base 错配已修复并重算（§7.1），v1 数字作废；外部两口径都跑，**主表用 `prior_add`**。
+- **外部结果必须并列三基线**（lead 裁决 4）：B-clinical / B-signature / B-random-list；另加**先验零信息基线**（§4.5 的 prior mean-shift，已算出 GSE343205 AUC 0.702、GSE207422 0.830）——decoder 不显著超过这条线就不得写"有效"。
+- **执行顺序（lead 裁决 3）**：B 轨 > 外部；B 轨完成 + `/work/runs/final/gen_b_hold/_DONE` 出现且 `nvidia-smi` 0% 后再申请 GPU：129 例 M=1 生成（≈1.6 h）→ R1/R2 解码 → GSE207422 24 例（≈18 min）→ `reports/route1_external.json` / `reports/route2_external.json` / `docs/96-external-results.md`。

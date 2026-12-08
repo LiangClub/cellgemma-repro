@@ -129,6 +129,13 @@ def _nanmedian(vals) -> float:
     return float(np.median(v)) if v.size else float("nan")
 
 
+def _nmean(vals) -> float:
+    """有限值均值；全 NaN 时返回 NaN 且不触发 numpy 空切片警告。"""
+    v = np.asarray([x for x in vals if x is not None], dtype=np.float64)
+    v = v[np.isfinite(v)]
+    return float(v.mean()) if v.size else float("nan")
+
+
 def _boot_pair(a, b, n_boot: int, seed: int):
     """配对 bootstrap（a−b）。返回 (mean_diff, lo, hi, n)。"""
     a = np.asarray(a, dtype=np.float64)
@@ -291,6 +298,10 @@ def run_variant(key: str, pred_fn, st: dict, args, prior_vec, ct_priors, cohort_
     pred = prior_vec + delta_hat
     m = ef.metrics_for(delta_hat, pred, true_delta, mask_primary, mask_free,
                        mask_deg_all, mask_top5p)
+    # eval_final 里这两个指标叫 *_list_self（R2 同名，语义=「列表符号 vs 真值符号」）；
+    # 映射成本脚本/CSV 沿用的 sign_acc / sign_acc_pred 列名，避免整列 NaN。
+    m["sign_acc"] = m.get("sign_acc_list_self", float("nan"))
+    m["sign_acc_pred"] = m.get("sign_acc_pred_list_self", float("nan"))
     r_prior = ef.pearson(prior_vec[mask_primary], true_delta[mask_primary])
     m["r_prior"] = r_prior
     m["r_prior_all"] = ef.pearson(prior_vec, true_delta)
@@ -320,7 +331,18 @@ def run_variant(key: str, pred_fn, st: dict, args, prior_vec, ct_priors, cohort_
         "pearson_list_true": float(ef.pearson(ls[m1], true_delta[m1])),
         "pos_frac_true": float(np.mean(true_delta[m1] > 0)),
         "pos_frac_list": float(np.mean(ls[m1] > 0)),
+        # 幅度层诊断：δ̂ 相对先验的 RMS 幅度，以及 δ̂ 与先验的相关性。
+        # 只解释「为什么 prior+δ̂ 不如 prior+w」，不参与任何选择或调参。
+        "delta_rms": float(np.sqrt(np.mean(np.square(delta_hat[m1])))),
+        "prior_rms": float(np.sqrt(np.mean(np.square(prior_vec[m1])))),
+        "pearson_delta_prior_M1": float(ef.pearson(delta_hat[m1], prior_vec[m1])),
+        # 与 R2 的 primary.r_resid 同义：δ̂ 与「真值减先验」的相关（decoder 是否提供
+        # 先验之外的残余信号）；先验置零的变体里它就等于 r_model_only。
+        "r_resid_M1": float(ef.pearson(delta_hat[m1], (true_delta - prior_vec)[m1])),
     }
+    diag["delta_over_prior_rms"] = (
+        float(diag["delta_rms"] / diag["prior_rms"])
+        if diag["prior_rms"] > 1e-12 else float("nan"))
     if not key.startswith("R1-d"):
         pos_in_mask = (ls > 0) & m1
         if pos_in_mask.any():
@@ -350,9 +372,11 @@ def run_variant(key: str, pred_fn, st: dict, args, prior_vec, ct_priors, cohort_
     }
     for k in ("r_listed", "r_listed_free", "r_deg", "r_all", "r_top5", "spearman",
               "sign_acc", "sign_acc_pred", "overlap100", "r_prior", "r_prior_all", "nr",
-              "r_listed_top5true", "r_prior_top5true", "nr_top5true"):
+              "r_model_only", "r_listed_top5true", "r_prior_top5true", "nr_top5true"):
         rec[k] = m.get(k, float("nan"))
     rec.update(diag)
+    # 与 R2 的 primary.sign_acc_unclamped 同义（仅 R1-a / R1-b 有 raw_fn 时可得）
+    rec["sign_acc_unclamped"] = rec.get("sign_acc_raw_M1", float("nan"))
 
     if with_baselines:
         rng = np.random.default_rng(args.seed + cond_index)
@@ -376,9 +400,12 @@ def run_variant(key: str, pred_fn, st: dict, args, prior_vec, ct_priors, cohort_
 AGG_KEYS = ("r_listed", "r_listed_free", "r_deg", "r_all", "r_top5",
             "r_listed_top5true", "r_prior", "r_prior_all", "r_prior_top5true",
             "nr", "nr_top5true", "sign_acc", "sign_acc_pred", "overlap100",
+            "r_model_only", "sign_acc_unclamped",
             "spearman", "sample_agreement", "n_listed", "n_mask", "n_mask_top5true",
             "agree_list_sign_true", "pearson_list_true", "pos_frac_true", "pos_frac_list",
             "frac_posgene_decoded_negative",
+            "delta_rms", "prior_rms", "delta_over_prior_rms", "pearson_delta_prior_M1",
+            "r_resid_M1",
             "frac_posgene_decoded_negative_raw", "frac_neggene_decoded_positive_raw",
             "pearson_raw_true_M1", "sign_acc_raw_M1")
 BL_NAMES = ("mean_shift", "cellline", "freq", "shuffled", "const_up")
@@ -440,8 +467,8 @@ def gates_for(agg: dict, per_cond: dict, pool: list) -> dict:
     g1 = d1["mean"] is not None and np.isfinite(d1["mean"]) and d1["mean"] > 0 \
         and d1["lo"] is not None and np.isfinite(d1["lo"]) and d1["lo"] > 0
     g2 = d1a["lo"] is not None and np.isfinite(d1a["lo"]) and d1a["lo"] > -0.01
-    g3 = (np.nanmean([v["sign_acc"] for v in per_cond.values()]) >= 0.52
-          and np.nanmean([v["overlap100"] for v in per_cond.values()]) >= 0.05)
+    g3 = (_nmean([v["sign_acc"] for v in per_cond.values()]) >= 0.52
+          and _nmean([v["overlap100"] for v in per_cond.values()]) >= 0.05)
     g4 = bool(sp >= 0.1) if np.isfinite(sp) else False
     return {
         "g1_vs_mean_shift": {
@@ -782,12 +809,20 @@ def main() -> int:
             degener = list(ev.get("degenerate_conditions") or [])
 
             def _flat(agg: dict) -> dict:
-                return {k: {"mean": (agg.get(k) or {}).get("mean"),
-                            "ci95": (agg.get(k) or {}).get("ci95"),
-                            "n": (agg.get(k) or {}).get("n")}
-                        for k in ("r_listed", "r_prior", "nr", "r_all", "r_prior_all",
-                                  "sign_acc", "overlap100",
-                                  "delta_r_listed_vs_prior", "delta_r_all_vs_prior")}
+                out = {}
+                for k in ("r_listed", "r_prior", "nr", "r_all", "r_prior_all",
+                          "sign_acc", "sign_acc_list_self", "overlap100",
+                          "r_model_only", "sign_acc_unclamped", "r_top5",
+                          "delta_r_listed_vs_prior", "delta_r_all_vs_prior"):
+                    if k in agg:
+                        out[k] = {"mean": (agg.get(k) or {}).get("mean"),
+                                  "ci95": (agg.get(k) or {}).get("ci95"),
+                                  "n": (agg.get(k) or {}).get("n")}
+                    elif k == "sign_acc" and "sign_acc_list_self" in agg:
+                        out[k] = {"mean": (agg.get("sign_acc_list_self") or {}).get("mean"),
+                                  "ci95": (agg.get("sign_acc_list_self") or {}).get("ci95"),
+                                  "n": (agg.get("sign_acc_list_self") or {}).get("n")}
+                return out
 
             # R1 在「R2 主统计条件子集」（R2 排除 degenerate 后的条件）上重算，
             # 只有同条件集的两个 r_listed 才可比。
@@ -856,8 +891,15 @@ def main() -> int:
                 "r2_degenerate_conditions": degener,
                 "r2_aggregate_main": _flat(r2agg),
                 "r2_aggregate_all15": _flat(r2agg_all),
-                "r2_gates": {g: (v or {}).get("verdict")
+                "r2_n_degenerate": r2.get("n_degenerate"),
+                "r2_n_main": ev.get("n_main_statistics") or r2.get("n_main"),
+                "r2_primary": _flat({k: {"mean": v, "ci95": None, "n": None}
+                                     for k, v in (r2.get("primary") or {}).items()
+                                     if not isinstance(v, (list, dict))}),
+                "r2_gates": {g: (v if isinstance(v, str) else (v or {}).get("verdict"))
                              for g, v in (r2.get("gates") or {}).items()},
+                "r2_gates_detail_rules": {g: (v or {}).get("rule")
+                                          for g, v in (r2.get("gates_detail") or {}).items()},
                 "r1_on_r2_main_subset": r1_subset,
                 "paired_r2_minus_r1": paired,
             }
@@ -944,6 +986,8 @@ def main() -> int:
                          "r_listed_free": r["r_listed_free"], "r_deg": r["r_deg"],
                          "r_top5_pred": r["r_top5"], "spearman": r["spearman"],
                          "sign_acc": r["sign_acc"], "sign_acc_pred": r["sign_acc_pred"],
+                         "r_model_only": r.get("r_model_only"),
+                         "sign_acc_unclamped": r.get("sign_acc_unclamped"),
                          "overlap100": r["overlap100"],
                          "sample_agreement": r["sample_agreement"],
                          "agree_list_sign_true": r.get("agree_list_sign_true"),
@@ -972,6 +1016,8 @@ def main() -> int:
                      "spearman": a["spearman"]["mean"],
                      "sign_acc": a["sign_acc"]["mean"],
                      "sign_acc_pred": a["sign_acc_pred"]["mean"],
+                     "r_model_only": a["r_model_only"]["mean"],
+                     "sign_acc_unclamped": a["sign_acc_unclamped"]["mean"],
                      "overlap100": a["overlap100"]["mean"],
                      "sample_agreement": a["sample_agreement"]["mean"],
                      "g1": v["gates"]["g1_vs_mean_shift"]["verdict"],
@@ -1015,12 +1061,13 @@ def main() -> int:
                 f"{a['r_prior']['mean']:>+9.4f}"
                 f"{a['delta_r_listed_vs_prior']['mean']:>+9.4f}"
                 f"{a['nr']['mean']:>+8.3f}{a['sign_acc']['mean']:>7.3f}"
-                f"{a['overlap100']['mean']:>7.3f}{a['r_all']['mean']:>+8.4f}"
+                f"{a['overlap100']['mean']:>7.3f}{a['r_model_only']['mean']:>8.4f}"
+                f"{a['r_all']['mean']:>+8.4f}"
                 f"{gate:>10}")
 
     print("\n===== Route 1 内部评估汇总（15 留出条件，M=3，条件级 bootstrap 1000）=====")
     print(f"{'variant':<18}{'r_listed':>9}{'CI95':>20}{'r_prior':>9}{'delta':>9}"
-          f"{'nr':>8}{'sign':>7}{'ov100':>7}{'r_all':>8}{'G1':>10}")
+          f"{'nr':>8}{'sign':>7}{'ov100':>7}{'r_model':>8}{'r_all':>8}{'G1':>10}")
     for key in ("R1-a", "R1-b"):
         if key in variants:
             print(row_of(key, variants[key]["aggregate"],

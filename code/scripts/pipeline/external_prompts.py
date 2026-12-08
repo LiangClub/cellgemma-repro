@@ -188,9 +188,13 @@ def load_gse207422() -> tuple[list[dict], np.ndarray, list[str]]:
         resp = str(m.get("Pathologic Response") or "").strip()
         low = resp.lower()
         pcr = bool("pcr" in low)
-        # strict = 字面 "MPR"；clinical = MPR ∪ pCR（新辅助语境下 pCR ⊂ MPR）
-        y_strict = 1 if low == "mpr" else (0 if ("nmpr" in low or "non-mpr" in low) else -1)
-        y_clin = 1 if (low == "mpr" or pcr) else (0 if ("nmpr" in low or "non-mpr" in low) else -1)
+        is_nmpr = low.startswith("nmpr")
+        is_mpr_any = low.startswith("mpr")  # "MPR" or "MPR (pCR)"
+        # clinical = MPR ∪ pCR (pCR ⊂ MPR in the neoadjuvant setting, the main口径);
+        # strict = the literal "MPR" string only, pCR counted as non-MPR (sensitivity口径).
+        # Never emit -1 for a known-but-different label: -1 is reserved for "no annotation".
+        y_strict = 1 if (is_mpr_any and not pcr) else (0 if (is_nmpr or (is_mpr_any and pcr)) else -1)
+        y_clin = 1 if is_mpr_any else (0 if is_nmpr else -1)
         samples.append({
             "sample": s, "cohort": "GSE207422", "split": "bulk",
             "y": y_clin, "y_strict": y_strict, "pcr": int(pcr),
