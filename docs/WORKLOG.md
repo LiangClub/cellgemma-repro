@@ -179,3 +179,13 @@
 - 2026-12-08 11:18 · E-N19：目标端去混淆（Δ−prior−β·(pre−cmean)，β 训练折内逐基因 LS）→ r_final 0.584（其中 β·x 基线贡献几乎全部；decoder 残差 vs 干净目标 r=0.044）。docs/72、docs/73（关键点底稿）。
 - 2026-12-08 11:20 · E-N19 补充：残差 r 0.0435，bootstrap CI [0.011,0.079]、正占比 59.5%（n=79）→ 微正但远低于 0.05 门槛。巡检：GPU 空闲、无任务。
 - 2026-12-08 11:21 · E-N19 补充：残差 r 0.0435，bootstrap CI [0.011,0.079]、正占比 59.5%（n=79）→ 微正但远低于 0.05 门槛。巡检：GPU 空闲、无任务。
+
+## 2026-12-08 12:05 · E-76 · 程序层 M=3 与病人级交叉拟合（阴性，纠正 docs/73 的 +0.208）
+
+- 数据核查：`gen_micro` 2,891 个文件全是软链，指向 `pairs/gen_cellline_m3`，而该目录**只有 79 个 s0**（51/79 >1KB，其余 2–40 字节退化），生成日志 23:08 中断 → **M=3 语料从未生成，M1 vs M3 对照不可做**（主 run `seeds>=2=0`）。
+- 新脚本 `code/scripts/pipeline/program_eval_m3.py`（纯 CPU）：条件级聚合 Δ、5 折按病人、折内定极性 + 折内拟合线性映射、折内中心化 OOF Pearson、2,000 次折内置换 p，附带病人内/间相关分解。
+- 主结果（79 条件 / 17 病人 / M=1）：**无一程序正显著**。`chemotherapy_damage` 0.152（p=0.154）最强；`t_cell_inflamed` 从 in-sample **+0.208 掉到 −0.084**（p=0.42，逐折 {−0.14,−0.41,−0.01,−0.69,+0.07}）；`ifng_18` −0.215（p=0.067，负号）。`emt` 0.121（p=0.26）。
+- 机制：`t_cell_inflamed` 病人间 r=**−0.579** vs 病人内 **−0.085** → Simpson 反转，原 +0.208 由病人间差异撑起，按病人留出即崩。
+- 纠正：极性 flip 在自由斜率下被代数吸收（`pred = a + |cov|/var·x`），`--polarity positive` 与默认两跑逐位相同 → **原「极性标定后 +0.208」只是 |r| 的事后取号**，方向不可解释。
+- M=2 探针（`deploy_eval_celltype37_full/gen_test`，24 条件 ×2 seeds，另一套 prompt）：Δr 中位 ≈ +0.01、正负混合（chemo +0.079、antigen +0.386、prolif −0.135、cytolytic −0.110）→ 现有唯一多采样证据看不到「平均抬 r ≥0.05」。
+- 产物：`projects/zuominglei/qc/program_eval_m3.json`、`_pos.json`、`_probe.json`；文档 `docs/76-program-level-m3-crossfit.md`。若要回答 M=3 必须补采样（79×3≈237 条）。
