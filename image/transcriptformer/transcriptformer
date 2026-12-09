@@ -1,0 +1,14 @@
+#!/usr/bin/env python
+"""TranscriptFormer CLI shim.
+
+The v0.6.0 sdist ships no __main__ module and `pip install -e .` pulls hatchling,
+which is not in the runtime base. Prepending the source tree to sys.path is enough.
+"""
+import sys
+
+sys.path.insert(0, "/opt/transcriptformer/src")
+
+from transcriptformer.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
