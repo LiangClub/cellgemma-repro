@@ -75,7 +75,71 @@ TranscriptFormer 这个「理解模型」直接对**新的单细胞图谱**做�
 
 ## 5. 结果
 
-（待填）
+跑的是 23,166 细胞子集（每病人 ≤1,500，P09 只有 666），61.5 min，0.78 it/s。
+
+### 5.1 嵌入是真的（先排除「特征坏了」）
+
+| 探针 | 准确率 | 随机 | 倍数 |
+|---|---|---|---|
+| 病人身份（16 类） | 0.858 | 0.0625 | 13.7× |
+| 细胞类型（5 类） | 1.000 | 0.200 | 5.0× |
+
+病人级均值嵌入两两相关 mean 0.873（0.686–0.975）——高相关说明病人均值被一个
+共同成分（肿瘤/组织背景）主导。结论：嵌入编码了供体与细胞状态，探针不是空转，
+所以后面的 null 是**表型信号**的 null，不是**特征**的 null。
+
+### 5.2 疗效分类：全部落在噪声里
+
+| 特征 | AUC | 备注 |
+|---|---|---|
+| TF 嵌入 全局均值（PCA 5/10/20/40） | 0.29–0.31 | 低于 shuffle |
+| TF 嵌入 分细胞类型拼接 | 0.42 | |
+| TF 嵌入 T/NK 子集均值 | 0.40–0.48 | shuffle 0.33 |
+| **TF 嵌入 上皮/肿瘤子集均值** | **0.646** | 置换 p=0.18（200 次） |
+| 表达谱 pseudobulk（PCA 10） | 0.396 | |
+| 细胞类型占比 | 0.083 | 方向反了 |
+| 4 签名（T/NK，固定公式） | 0.667 | **置换 p=0.145**（200 次） |
+| 4 签名（LOOCV 拟合） | 0.604 | 与既有基线一致 ✓ |
+| shuffle 对照（各配置） | 0.33–0.40 | |
+
+上皮子集 0.646 的逐病人得分不是单点驱动（去掉任一病人后 AUC 0.614–0.705），
+但置换 p=0.18 说明**在 n=16 下无法与随机区分**。
+
+### 5.3 判读
+
+1. **能跑通，但没有可证信号。** TF 作为冻结编码器 + 病人级线性探针的链路完整，
+   最高 0.646（上皮子集），与 4 签名基线 0.667 基本持平；两者的置换 p 分别
+   0.18 / 0.145，**都不显著**。
+2. **这不是「TF 不如签名」的证据**，而是「16 例、12:4 的队列，0.6–0.67 的 AUC
+   本来就可能是运气」。要在统计上分开这两者，至少需要 40–60 例有标签配对病人。
+3. **上皮子集高于 T/NK 子集**是个值得记下的方向性观察（0.646 vs 0.48）：
+   疗效差异可能更多写在肿瘤细胞状态里，而不是 T 细胞浸润程序里——但这只有
+   n=16，只能当假设，不能当结论。
+4. 全局均值（0.31）反而低于细胞类型拼接（0.42）和上皮子集（0.646），说明
+   **病人均值被共同背景淹没**，聚合方式比模型本身更关键。
+
+### 5.4 复现命令
+
+```bash
+# 1) 嵌入（约 62 min / 23k 细胞）
+docker run --rm --gpus all -v /work:/work \
+  172.16.50.43/liangyu/transcriptformer:v0.6.0 \
+  transcriptformer inference --checkpoint-path /work/tf_ckpt/tf_sapiens \
+    --data-file /work/tf_sub24k.h5ad --output-path /work/tf_out_sub \
+    --batch-size 8 --precision 16-mixed --remove-duplicate-genes \
+    --use-raw false --clip-counts 30 --n-data-workers 2
+
+# 2) 病人级探针 / 置换检验 / 嵌入自检
+python tf_embed_classify.py --emb /work/tf_out_sub/embeddings.h5ad --out /work/tf_classify_sub.json
+python tf_perm_check.py    --emb /work/tf_out_sub/embeddings.h5ad --regex 'Epithelial|Tumor' \
+                           --out /work/tf_perm_epi.json --n-pca 10 --n-perm 200
+python tf_sig_perm.py      --h5ad /work/tf_sub24k.h5ad --sig /work/signatures.json \
+                           --out /work/tf_sig_perm.json --n-perm 200
+python tf_sanity.py        --emb /work/tf_out_sub/embeddings.h5ad --out /work/tf_sanity.json
+```
+
+结果 JSON：`/work/tf_classify_sub{,_tnk,_epi}.json`、`/work/tf_perm_epi.json`、
+`/work/tf_sig_perm.json`、`/work/tf_sanity.json`、`/work/tf_baseline_sub.json`。
 
 ## 6. 已知局限
 

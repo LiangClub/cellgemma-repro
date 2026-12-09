@@ -41,19 +41,24 @@ def main():
     ap.add_argument("--n-pca", type=int, default=20)
     ap.add_argument("--n-shuffle", type=int, default=20)
     ap.add_argument("--max-cells-per-patient", type=int, default=0)
+    ap.add_argument("--celltype-regex", default="", help="keep only cells whose celltype matches this regex")
     args = ap.parse_args()
 
     A = ad.read_h5ad(args.emb)
     E = np.asarray(A.obsm["embeddings"], dtype=np.float32)
-    obs = A.obs.copy()
+    obs = A.obs.copy().reset_index(drop=True)
     obs["patient"] = obs["patient"].astype(str)
     obs["label"] = obs["label"].astype(int)
     print(f"cells={E.shape[0]} dim={E.shape[1]} patients={obs['patient'].nunique()}")
+    if args.celltype_regex:
+        keep = obs["celltype"].astype(str).str.contains(args.celltype_regex, case=False, regex=True).values
+        E = E[keep]; obs = obs.iloc[keep].copy()
+        print(f"celltype filter /{args.celltype_regex}/ -> {E.shape[0]} cells")
 
     if args.max_cells_per_patient and args.max_cells_per_patient > 0:
         rng = np.random.default_rng(0)
         keep = []
-        for p, idx in obs.groupby("patient").groups.items():
+        for p, idx in obs.groupby("patient").indices.items():
             idx = np.asarray(idx)
             if len(idx) > args.max_cells_per_patient:
                 idx = rng.choice(idx, args.max_cells_per_patient, replace=False)
@@ -72,7 +77,7 @@ def main():
 
     # A) global mean embedding
     pg = {}
-    for p, idx in obs.groupby("patient").groups.items():
+    for p, idx in obs.groupby("patient").indices.items():
         pg[p] = E[np.asarray(idx)].mean(axis=0)
     Xg = np.stack([pg[p] for p in patients])
     for n_pca in [None, 5, 10, 20, 40]:
@@ -123,6 +128,7 @@ def main():
     results["n_patients"] = len(patients)
     results["n_mpr"] = int(y.sum())
     results["patients"] = patients
+    results["celltype_regex"] = args.celltype_regex
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as f:
         json.dump(results, f, indent=2)
