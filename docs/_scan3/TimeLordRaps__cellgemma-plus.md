@@ -1,0 +1,181 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="space/static/cellgemma_logo_dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="space/static/cellgemma_logo_light.png" />
+  <img src="space/static/cellgemma_logo_light.png" alt="CellGemma+" width="260" />
+</picture>
+
+<h3>Zero-SGD Inference-Time Invariants &amp; Weight-Programmed Dynamical Cell Simulation for <code>google/cellgemma-e4b</code></h3>
+
+[![Technical Paper (PDF)](https://img.shields.io/badge/Paper%20(PDF)-CellGemma%2B-2563eb?logo=readthedocs&logoColor=white)](paper/cellgemma_plus.pdf)
+[![Hugging Face Adapter](https://img.shields.io/badge/HuggingFace-TimeLordRaps%2Fcellgemma--plus-ffd21e?logo=huggingface&logoColor=black)](https://huggingface.co/TimeLordRaps/cellgemma-plus)
+[![Live Space](https://img.shields.io/badge/Space-CellGemma%2B%20Studio-0ea5e9?logo=huggingface&logoColor=white)](https://huggingface.co/spaces/TimeLordRaps/cellgemma-plus)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-10b981.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
+[![Sponsor TimeLordRaps](https://img.shields.io/badge/Sponsor-TimeLordRaps-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/TimeLordRaps)
+
+[Highlights](#highlights) · [Benchmarks](#empirical-validation) · [Architecture](#architecture) · [Quickstart](#installation--quickstart) · [Local Space](#local-perturbation-studio-space) · [Citation](#citation)
+
+</div>
+
+---
+
+> **Disclaimer:** `cellgemma-plus` is an independent open-source inference and calibration wrapper for Google DeepMind's Apache-2.0 [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) model. It is not affiliated with, maintained by, or endorsed by Google DeepMind. This software is for computational research only and is not validated for clinical diagnosis or treatment selection.
+
+---
+
+## Bio-to-ML in 30 Seconds
+
+If you know PyTorch and LLMs but zero biology, here is the entire problem setup:
+
+| Biology Term | ML Equivalent |
+|---|---|
+| **Transcriptome (`x ∈ R^{20,000}`)** | A 20,000-dim continuous state vector measuring how active each gene is in a cell (`log1p(CP10k)` = length-normalized log counts, like TF-IDF). |
+| **CRISPRi Knockdown (`Perturb-seq`)** | Turning down one chosen coordinate ("gene") by ~80% and measuring the resulting 20,000-dim shift `Δ = x_after - x_before` across the cell's regulatory network. |
+| **Single-Cell Dropout vs. Pseudobulk** | Single-cell measurements drop 70–90% of coordinates to zero randomly (`r = 0.927`); averaging 100 control cells (**pseudobulk**) denoises the input (`r = 0.997`). |
+| **Cell Lines (`K562`, `HepG2`, `Jurkat`, `RPE1`)** | Different cell types (blood, liver, T-cell, retina) = **domain generalization** splits testing out-of-distribution transfer. |
+| **Small Molecules (`PIE_tahoe`)** | Chemical drug treatments (specified by SMILES string + dose) instead of turning down a single gene knob. |
+| **`Mean-Shift Baseline` & `DEG50`** | Predicting the dataset-wide average shift (ignores which gene was perturbed!) and Pearson correlation on the **top-50** true moving coordinates. |
+
+---
+
+## Highlights
+
+Auditing stock `google/cellgemma-e4b` against wet-lab CRISPRi (`PIE_replogle_nadig_essential`) and chemical (`PIE_tahoe`) perturbation screens reveals four inference-time failure modes (`cell_idx=0` dropout, unconstrained loops + NumPy rank-overwrite bugs, `BatchNorm1d` truncation skew, and `9/14` wrong-sign target predictions) that cause stock `CellGemma` to trail the zero-LLM `mean_shift_baseline`. **CellGemma+** fixes this with **zero gradient updates (`0 SGD`)**:
+
+- **Pillar I — Inference-Time Invariants (`0` Weight Edits, Primary Generative Engine):**
+  - **Pseudobulk Conditioning (`build_pseudobulk_control`):** Replaces `cell_idx=0` dropout (`r = 0.9273`) with 100-cell pseudobulk averages (`r = 0.9971`) and transfers cleanly to external control matrices (`HepG2`, `Jurkat`, `RPE1`, `CVCL_0023`).
+  - **$O(1)$ GPU 5-State Grammar FSM (`ConstrainedStepProcessor`):** Eliminates duplicate genes, sign contradictions, out-of-panel tokens, and `2048`-token infinite loops at `-0.7%` net runtime overhead (`batch=4 × 512`).
+  - **Empirical-Bayes Wiener SNR Shrinkage (`reconstruct_wiener_ensemble`):** Shrinks per-gene sampling variance across $K=4$ batched draws using `mu_i^2 / (mu_i^2 + tau * sigma_i^2 + eps)` with **zero fitted parameters**.
+  - **Biophysical CRISPRi Mass-Action Prior (`compute_biophysical_kd_delta`):** Enforces $\Delta_{\text{target}} = \mathrm{clip}(\log(1 + \alpha(e^{x_0} - 1)) - x_0, -x_0, 0)$ with $\alpha = 0.20$ for genetic knockdowns (`None` for small molecules/cytokines).
+  - **Scale-Normalized 4-Parameter Ridge (`CalibratedResidualHybrid`):** Optional lightweight calibration fitting cleanly on `6–14` conditions and transferring zero-shot across cell lineages.
+- **Pillar II — Weight-Programmed Dynamical GRN (`TimeLordRaps/cellgemma-plus`, `21.02 MB`, `0 SGD`):**
+  - Compiles a 5-step contractive Neumann Gene Regulatory Network with spectral norm $\lVert A_{\text{GRN}} \rVert_2 = 0.45$ into dormant `kv=1` heads (`L35 H5/H6`) and dormant MLP channels (`Layers 36..41`) with `0` embedding edits and `0.999779` 32-prompt Pearson reload parity.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Pseudobulk + Perturbation"] --> B["CellGemma-E4B"]
+    B -->|"Pillar I: O(1) FSM (K=4)"| C["+GENE / -GENE"]
+    C -->|"len_floor=550"| D["Decoder + Wiener SNR"]
+    D -->|"alpha=0.20 / None"| E["Calibrated LFC"]
+    B -.->|"Pillar II (0-gen): L23 -> L35 -> L36..41 GRN"| E
+```
+
+---
+
+## Empirical Validation
+
+| Benchmark | Regime | Best `CellGemma+` Arm | Pearson Δ (vs. Comparator) | Paired Δ `[95% CI]` | Wins |
+|---|---|---|---|---|---|
+| **`K562 unseen_ctx_pert` (`N=50` stratified)** | `512` tok, `6,083` genes | `calibrated_biokd_loo` | **`+0.2965`** vs. `+0.2282` raw | **`+0.0684 [+0.0475, +0.0895]`** | **`46/50`** (`41/50` vs. MS) |
+| **`K562` Zero-Fit (`N=50` stratified)** | `512` tok, **0 fit** | `wiener_biokd_zero_fit` | **`+0.2807`** vs. `+0.2282` raw | **`+0.0525 [+0.0348, +0.0714]`** | **`44/50`** (`38/50` vs. MS) |
+| **`PIE_tahoe` Small Molecules (`N=20`, `5.0 uM`)** | `512` tok, `17,984` genes, **0 fit** | `wiener_zero_fit` (`biokd=None`) | **`+0.3921`** vs. `+0.3619` pb raw | **`+0.0302 [+0.0203, +0.0411]`** | **`19/20`** (`17/20` vs. MS) |
+| **`K562` Discovery + Cold Cohort (`N=14`)** | `512` tok, `Nested LOO-CV` | `nested_loo_calibrated_biokd` | **`+0.3179`** vs. `+0.2683` raw | **`+0.0496 [+0.0323, +0.0668]`** | **`13/14`** |
+| **`K562` Full Token Budget (`N=4` exploratory)** | `2048` tok, **0 fit** | `system_wiener_floor550_biokd` | **`+0.4981`** vs. `+0.3810` raw | `+0.1171` *(exploratory)* | **`4/4`** |
+| **Cross-Cell Transfer (`HepG2`/`Jurkat`/`RPE1`, `N=12`)** | `512` tok, `K562 → Target` | `k562_fit_zeroshot_biokd` | **`+0.3901`** vs. `+0.3469` pb raw | **`+0.0432 [+0.0253, +0.0665]`** | **`12/12` (`100%`)** |
+| **Full `K562` Pillar II (`N=430`, `6,642` genes)** | `0-gen` single pass, **0 SGD** | `CellGemma+-ROM+` | **`+0.2373`** vs. `+0.2344` frozen | **`+0.0029 [+0.0022, +0.0036]`** | `Stage 1–4 > M41-ONLY` |
+
+See [`paper/cellgemma_plus_paper.md`](paper/cellgemma_plus_paper.md) for all full metric tables (`DEG50`, `DEG50 Excl. Target`, `Prec@50`, `RMSE`), the explainable weight-programming rationale table (Section 5.6), and honest limitations (Section 7, including `Standalone Ridge (ROM+)` at `+0.2473` and untested `PIE_jiang` / `8192`-token regimes).
+
+---
+
+## Installation & Quickstart
+
+```bash
+pip install -e ".[hf,dev]"
+# Optional: enable verifier-standard trace digests and bitmask backend
+pip install -e ".[hf,verifier,dev]"
+```
+
+```python
+from cellgemma_plus import (
+    CellGemmaPlusEngine,
+    GeneticPerturbation,
+    build_pseudobulk_control,
+)
+
+ctrl = build_pseudobulk_control("k562", model_dir="google/cellgemma-e4b")
+engine = CellGemmaPlusEngine("google/cellgemma-e4b", dtype="bfloat16")
+res = engine.predict_wiener(
+    ctrl,
+    GeneticPerturbation("SMC3", mode="knockdown"),
+    k=4,
+    max_new_tokens=512,
+    effective_len_floor=550,
+    knockdown_remaining_fraction=0.20,  # set None for small molecules / cytokines
+)
+print(res.prediction.reconstruction.predicted_lfc[:10])
+```
+
+### Applying the Weight-Programmed GRN Adapter (`TimeLordRaps/cellgemma-plus`)
+
+```python
+import torch
+from transformers import AutoModelForCausalLM
+from cellgemma_plus import apply_adapter_patch
+
+model = AutoModelForCausalLM.from_pretrained(
+    "google/cellgemma-e4b",
+    dtype=torch.bfloat16,
+    low_cpu_mem_usage=True,
+).to("cuda").eval()
+
+# Downloads & applies TimeLordRaps/cellgemma-plus (21.02 MB pure-Linear patch)
+apply_adapter_patch(model, "TimeLordRaps/cellgemma-plus")
+```
+
+---
+
+## Local Perturbation Studio Space
+
+`cellgemma-plus` bundles Google DeepMind's Apache-2.0 [`google/cellgemma`](https://huggingface.co/spaces/google/cellgemma) Studio under [`space/`](space/) (see [`space/NOTICE`](space/NOTICE)), wired with **`CellGemma+`** (adapter patch, pseudobulk conditioning, $O(1)$ GPU FSM, BioKD) and an interactive **`CellGemma+` / `Basic`** toggle:
+
+```bash
+pip install -e ".[hf,space]"
+python scripts/launch_space.py --model-id google/cellgemma-e4b --port 7860
+```
+
+## Observatory GUI & Vector Visualization
+
+```bash
+pip install -e ".[dev]"
+cellgemma-plus-ui   # Offline observatory with sample_benchmark.json (no GPU needed)
+```
+
+---
+
+## Repository Structure
+
+```text
+cellgemma-plus/
+├── paper/cellgemma_plus_paper.md         # Full technical paper + weight-programming rationale
+├── src/cellgemma_plus/                   # Core package (FSM, Wiener, BioKD, calibration, adapter, viz)
+├── space/                                # Bundled Apache-2.0 Gradio Studio with CellGemma+ toggle
+├── scripts/
+│   ├── adapter_prep/                     # Reproducible non-K562 feature cache extraction scripts
+│   ├── compile_cellgemma_plus_adapter.py # CLI-parameterized Pillar II pure-Linear compiler
+│   ├── benchmark_scale_and_tahoe.py      # K562 N=50 stratified & PIE_tahoe N=20 drug benchmarks
+│   ├── benchmark_multicell_and_length.py # 2048-token & cross-lineage HepG2/Jurkat/RPE1 benchmarks
+│   └── launch_space.py                   # Local Gradio Space launcher
+└── tests/                                # Pytest suite (29 unit & integration tests)
+```
+
+---
+
+## License & Citation
+
+Apache License 2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+
+```bibtex
+@software{roost2026cellgemmaplus,
+  author       = {Tyler Roost},
+  title        = {CellGemma+: Inference-Time Invariants and Weight-Programmed Dynamical Cell Simulation for CellGemma-E4B},
+  year         = {2026},
+  url          = {https://github.com/TimeLordRaps/cellgemma-plus}
+}
+```
