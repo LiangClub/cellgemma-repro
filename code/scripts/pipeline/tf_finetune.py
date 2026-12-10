@@ -185,7 +185,22 @@ def run_fold(args, cfg, fold, train_pats, val_pats, h5, gene_vocab, aux_vocab):
         {"params": [p for p in model.parameters() if p.requires_grad], "lr": args.lr},
         {"params": head.parameters(), "lr": args.head_lr},
     ], weight_decay=args.weight_decay)
-    lossf = nn.BCEWithLogitsLoss()
+    # class balance: 12 MPR vs 4 non-MPR patients. Unweighted BCE collapses to the
+    # majority class (all cell scores ~1, AUC meaningless). pos_weight = n_neg/n_pos.
+    if args.pos_weight == "auto":
+        y_tr = np.array([float(h5.obs.loc[h5.obs["patient"] == p, "label"].iloc[0])
+                         for p in train_pats])
+        n_pos = float((y_tr > 0.5).sum())
+        n_neg = float((y_tr <= 0.5).sum())
+        pw = torch.tensor([n_neg / max(n_pos, 1.0)], device="cuda")
+    elif args.pos_weight == "none":
+        pw = None
+    else:
+        pw = torch.tensor([float(args.pos_weight)], device="cuda")
+    pw_text = "none" if pw is None else f"{float(pw):.3f}"
+    print(f"[fold{fold}] pos_weight={pw_text} "
+          f"train_cells={len(tr)} val_cells={len(va)}", flush=True)
+    lossf = nn.BCEWithLogitsLoss(pos_weight=pw)
 
     best = {"auc": -1.0, "epoch": -1, "scores": None}
     for ep in range(args.epochs):
@@ -227,11 +242,14 @@ def run_fold(args, cfg, fold, train_pats, val_pats, h5, gene_vocab, aux_vocab):
             auc = float(roc_auc_score(yy, pp)) if len(set(yy)) > 1 else float("nan")
         except Exception:
             auc = float("nan")
+        spread = float(np.std(pp))
         print(f"[fold{fold}] ep{ep} loss={tot/max(n,1):.4f} val_auc={auc:.4f} "
-              f"({len(upats)} pats, {time.time()-t0:.0f}s)", flush=True)
+              f"spread={spread:.4f} ({len(upats)} pats, {time.time()-t0:.0f}s)", flush=True)
         if auc > best["auc"]:
             best = {"auc": auc, "epoch": ep, "scores": dict(zip(upats, pp.tolist()))}
     handle.remove()
+    if best["epoch"] < 0:  # every epoch had a single-class val fold -> no AUC
+        best = {"auc": float("nan"), "epoch": -1, "scores": None}
     # last-epoch scores: no epoch selection, so the pooled number is not optimistic
     final = {"auc": auc, "epoch": ep, "scores": dict(zip(upats, pp.tolist()))}
     return {"fold": fold, "val_patients": val_pats, "train_patients": train_pats,
@@ -250,7 +268,9 @@ def main():
     ap.add_argument("--batch-size", type=int, default=2)
     ap.add_argument("--max-len", type=int, default=512, help="genes per cell fed to TF")
     ap.add_argument("--lr", type=float, default=1e-5)
-    ap.add_argument("--head-lr", type=float, default=1e-3)
+    ap.add_argument("--head-lr", type=float, default=3e-4)
+    ap.add_argument("--pos-weight", default="auto",
+                    help="'auto' = n_neg/n_pos from training patients, 'none' or a float")
     ap.add_argument("--weight-decay", type=float, default=0.01)
     ap.add_argument("--freeze-transformer", action="store_true")
     ap.add_argument("--unfreeze-last-n", type=int, default=0)
@@ -299,6 +319,9 @@ def main():
         train_pats = [p for p in pats if p not in val_pats]
         r = run_fold(args, cfg, k, train_pats, val_pats, h5, gene_vocab, aux_vocab)
         results.append(r)
+        # checkpoint after every fold: a late aggregation error must not lose hours of training
+        with open(args.out + ".partial", "w") as f:
+            json.dump(results, f, indent=2, ensure_ascii=False)
 
     # pooled patient scores across folds (best-epoch and last-epoch)
     all_scores, all_labels = {}, {}
@@ -310,12 +333,14 @@ def main():
     if len(set(all_labels.values())) > 1:
         pooled_auc = float(roc_auc_score([all_labels[p] for p in all_scores],
                                          [all_scores[p] for p in all_scores]))
-    fin_scores = {}
+    fin_scores, fin_labels = {}, {}
     for r in results:
-        fin_scores.update(r.get("final", {}).get("scores") or {})
+        for p, s in (r.get("final", {}).get("scores") or {}).items():
+            fin_scores[p] = s
+            fin_labels[p] = float(lab[p])
     pooled_auc_final = None
-    if len(fin_scores) > 1 and len(set(all_labels[p] for p in fin_scores)) > 1:
-        pooled_auc_final = float(roc_auc_score([all_labels[p] for p in fin_scores],
+    if len(fin_scores) > 1 and len(set(fin_labels.values())) > 1:
+        pooled_auc_final = float(roc_auc_score([fin_labels[p] for p in fin_scores],
                                                [fin_scores[p] for p in fin_scores]))
     summary = {
         "config": vars(args),
