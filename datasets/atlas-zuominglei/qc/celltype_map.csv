@@ -1,0 +1,48 @@
+anno,celltype_coarse,cl_term,n_cells
+C0_Bnaive_MS4A1,Bcell,CL:0000236 B cell,14428
+C0_CD4T_naive_IL7R,Tcell,CL:0000084 T cell,20150
+C0_Epi_SFTPD,Epithelial,CL:0000066 epithelial cell,34628
+C0_TRM_MCEMP1,Tcell,CL:0000084 T cell,57244
+C0_myCAF_COL10A1,Stromal,CL:0002320 connective tissue cell,6835
+C10_Epi_COL4A6,Epithelial,CL:0000066 epithelial cell,58
+C11_Epi_CTSE,Epithelial,CL:0000066 epithelial cell,100
+C12_Epi_LTF,Epithelial,CL:0000066 epithelial cell,75
+C1_CD8Texp_LAG3,Tcell,CL:0000084 T cell,19746
+C1_Epi_TP63,Epithelial,CL:0000066 epithelial cell,23340
+C1_Plasma_MZB1,Bcell,CL:0000236 B cell,8892
+C1_TRM_FOLR2,Tcell,CL:0000084 T cell,48376
+C1_iCAF_CFD,Stromal,CL:0002320 connective tissue cell,5040
+C2_Epi_CFAP43,Epithelial,CL:0000066 epithelial cell,21794
+C2_Plasmablast_PRDM1,Bcell,CL:0000236 B cell,8255
+C2_TRM_FABP4,Tcell,CL:0000084 T cell,36439
+C2_Treg_FOXP3,Tcell,CL:0000084 T cell,17777
+C2_myCAF_MMP1,Stromal,CL:0002320 connective tissue cell,4696
+C3_CD8Tte_CX3CR1,Tcell,CL:0000084 T cell,14521
+C3_EC_ESM1,Stromal,CL:0002320 connective tissue cell,3985
+C3_Epi_CEACAM6,Epithelial,CL:0000066 epithelial cell,18088
+C3_Plasma_IGHG1,Bcell,CL:0000236 B cell,6701
+C3_TAM_SPP1,Myeloid,CL:0000763 myeloid cell,17899
+C4_CD8_Tem_EOMES,Tcell,CL:0000084 T cell,14309
+C4_Epi_AGER,Epithelial,CL:0000066 epithelial cell,1345
+C4_Pericytes_RGS5,Stromal,CL:0002320 connective tissue cell,3832
+C4_monocyte_FCN1,Myeloid,CL:0000763 myeloid cell,17438
+C4_plasma_IGHA1,Bcell,CL:0000236 B cell,5674
+C5_EC_SELE,Stromal,CL:0002320 connective tissue cell,1583
+C5_Epi_MYC,Epithelial,CL:0000066 epithelial cell,208
+C5_Tfh_CXCL13,Tcell,CL:0000084 T cell,11925
+C5_cDC2_CD1C,Myeloid,CL:0000763 myeloid cell,11677
+C5_plasma_XBP1,Bcell,CL:0000236 B cell,5542
+C6_Bmemory_FCRL4,Bcell,CL:0000236 B cell,2112
+C6_Epi_SLC28A2,Epithelial,CL:0000066 epithelial cell,209
+C6_SMC_MYH11,Stromal,CL:0002320 connective tissue cell,1672
+C6_Tprolif_AURKB,Unclassified,,6710
+C6_prolif_MKI67,Unclassified,,6017
+C7_Bgerminal_MKI67,Bcell,CL:0000236 B cell,1076
+C7_Epi_THBS2,Epithelial,CL:0000066 epithelial cell,190
+C7_gdT_TRDC,Tcell,CL:0000084 T cell,4379
+C7_pDC_LILRA4,Myeloid,CL:0000763 myeloid cell,1927
+C8_DC_LAMP3,Myeloid,CL:0000763 myeloid cell,1238
+C8_Epi_SFTPB,Epithelial,CL:0000066 epithelial cell,189
+C8_Tprolif_MCM2,Unclassified,,3884
+C9_Epi_DHRS2,Epithelial,CL:0000066 epithelial cell,135
+C9_Th17-resting_RORA,Tcell,CL:0000084 T cell,2431
